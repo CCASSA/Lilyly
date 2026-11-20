@@ -94,7 +94,7 @@ internal fun matchingTrackingGroups(groups: List<TrackingGroup>, query: String):
     val q = query.trim()
     if (q.isEmpty()) return groups
     return groups.mapNotNull { group ->
-        if (group.title.contains(q, true)) group
+        if (Regex("\\b" + Regex.escape(q), RegexOption.IGNORE_CASE).containsMatchIn(group.title)) group
         else group.choices.filter { it.contains(q, true) }.takeIf { it.isNotEmpty() }?.let { group.copy(choices = it) }
     }
 }

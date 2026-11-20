@@ -51,7 +51,7 @@ internal fun SymptomPicker(
                     modifier = Modifier.fillMaxWidth(), trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
-                    FilterChip(onlySelected, { onlySelected = true }, label = { Text("Selected (${selected.size})") })
+                    FilterChip(onlySelected, { onlySelected = true; query = "" }, label = { Text("Selected (${selected.size})") })
                 }
                 LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (onlySelected) {

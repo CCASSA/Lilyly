@@ -1,1 +1,1 @@
-0.33 deliberate retry: verified cache miss; separate preview with encrypted migration verification
+0.33 deliberate retry: fix MDD versus PMDD word-boundary search; rerun unit and device journeys
