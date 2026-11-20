@@ -1,0 +1,116 @@
+package com.lilyly.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+/** Separate full-screen browser keeps both daily forms short and the Done action visible.
+ * Changes belong to the parent's saveable draft; Done never silently saves a health record. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SymptomPicker(
+    title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
+    onChange: (Set<String>) -> Unit, onClose: () -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf("") }
+    var onlySelected by rememberSaveable { mutableStateOf(false) }
+    var custom by rememberSaveable { mutableStateOf("") }
+    var showCustom by rememberSaveable { mutableStateOf(false) }
+    var sourceError by remember { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+    val known = remember(groups) { groups.flatMap { it.choices }.toSet() }
+    val personal = (previous + selected).filterNot { it in known }.sorted()
+    val allGroups = if (personal.isEmpty()) groups else listOf(TrackingGroup("personal", "Your own observations", "Your saved custom labels and earlier observations.", personal)) + groups
+    val matches = matchingTrackingGroups(allGroups, query)
+    fun toggle(value: String) { onChange(if (value in selected) selected - value else selected + value) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close symptom browser") }
+                }
+                OutlinedTextField(query, { query = it }, label = { Text("Search symptoms or groups") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
+                    FilterChip(onlySelected, { onlySelected = true }, label = { Text("Selected (${selected.size})") })
+                }
+                LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (onlySelected) {
+                        val values = selected.filter { it.contains(query.trim(), true) }.sorted()
+                        if (values.isEmpty()) item { Text(if (selected.isEmpty()) "Nothing selected yet. Open a group or search to begin." else "No selected observations match this search.") }
+                        items(values, key = { "selected:$it" }) { value -> SymptomCheckRow(value, true) { toggle(value) } }
+                    } else {
+                        if (matches.isEmpty()) item { Text("No matching observations. Try another word or add your own below.") }
+                        matches.forEach { group ->
+                            val open = expanded == group.id || query.isNotBlank()
+                            item(key = "group:${group.id}") {
+                                TextButton(onClick = { expanded = if (expanded == group.id) "" else group.id }, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                                        Text(group.title, style = MaterialTheme.typography.titleMedium)
+                                        Text("${group.choices.count { it in selected }} selected · ${group.choices.size} options", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (open) "Collapse group" else "Expand group")
+                                }
+                            }
+                            if (open) {
+                                item(key = "note:${group.id}") {
+                                    Text(group.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (group.source.isNotBlank()) TextButton(onClick = { sourceError = runCatching { uri.openUri(group.source) }.isFailure }) { Text("Read source · opens browser") }
+                                }
+                                items(group.choices, key = { "${group.id}:$it" }) { value -> SymptomCheckRow(value, value in selected) { toggle(value) } }
+                            }
+                            item(key = "divider:${group.id}") { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)) }
+                        }
+                    }
+                    item {
+                        TextButton(onClick = { showCustom = !showCustom }) { Text(if (showCustom) "Close custom observation" else "Add your own observation") }
+                        if (showCustom) {
+                            OutlinedTextField(custom, { custom = it.take(80) }, label = { Text("Custom observation") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            TextButton(enabled = custom.isNotBlank(), onClick = { onChange(selected + custom.trim()); custom = "" }) { Text("Add to this log") }
+                        }
+                        if (sourceError) Text("Could not open the source. A browser is needed to view it.")
+                        Text("Groups help you find words; they do not diagnose you or assign a cause. Overlapping observations are saved once. Unchecked does not mean absent.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Done · ${selected.size} selected") }
+                Text("Return to your log, then tap Save to keep your changes.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SymptomCheckRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+internal fun ObservationCareNote(selected: Set<String>) {
+    if (selected.any { it in setOf("Self-harm urges", "Suicidal thoughts", "Thoughts about death") }) {
+        Text("If these thoughts feel hard to manage, reach out to someone you trust or your clinician. If you might act on them now, seek local emergency help or go somewhere you can be with another person.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    }
+    if (selected.any { it in setOf("Blood in urine", "Blood in stool", "Bleeding after sex", "Bleeding between periods", "Changing protection every 1–2 hours", "Clots larger than 2.5 cm") }) {
+        Text("Arrange medical advice for unusual or heavy bleeding. Severe pelvic pain with faintness, breathing difficulty or heavy bleeding needs urgent help; do not assume it is your period.", style = MaterialTheme.typography.bodySmall)
+    }
+}

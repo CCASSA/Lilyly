@@ -15,27 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
-
-private data class SymptomGroup(val name: String, val icon: ImageVector, val choices: List<String>)
-private val groups = listOf(
-    SymptomGroup("Feelings", Icons.Default.FavoriteBorder, listOf("Happy", "Calm", "Confident", "Affectionate", "Anxious", "Sad", "Irritable", "Angry", "Sensitive", "Overwhelmed", "Numb", "Low mood")),
-    SymptomGroup("Body", Icons.Default.Spa, listOf("Cramps", "Pelvic pain", "Headache", "Migraine", "Breast tenderness", "Bloating", "Acne", "Nausea", "Fatigue", "Body aches", "Back pain")),
-    SymptomGroup("Energy & focus", Icons.Default.WbSunny, listOf("Energetic", "Usual energy", "Tired", "Exhausted", "Focused", "Distracted", "Brain fog")),
-    SymptomGroup("Cravings & appetite", Icons.Default.Restaurant, listOf("Sweet", "Salty", "Carbs", "Increased appetite", "Decreased appetite")),
-    SymptomGroup("Cervical mucus", Icons.Default.WaterDrop, listOf("Dry", "Sticky", "Creamy", "Watery", "Egg-white mucus", "Unusual discharge")),
-    SymptomGroup("Gut", Icons.Default.LocalFlorist, listOf("Constipation", "Diarrhea", "Bloating", "Nausea", "Gas", "Digestive discomfort")),
-    SymptomGroup("Sex & desire", Icons.Default.FavoriteBorder, listOf("Sex", "Protected sex", "Unprotected sex", "Solo", "Low libido", "High libido", "Pain during sex")),
-    SymptomGroup("Movement & rest", Icons.Default.DirectionsWalk, listOf("Exercise", "Walking", "Running", "Rest", "Strenuous activity", "Meditation")),
-    SymptomGroup("Changes in routine", Icons.Default.AirplanemodeActive, listOf("Illness", "Stress", "Travel", "Sleep disruption", "Major routine change")),
-    SymptomGroup("Contraception", Icons.Default.Shield, listOf("Pill taken", "Missed pill", "Patch changed", "Ring changed", "Contraceptive injection", "Emergency contraception")),
-    SymptomGroup("Tests", Icons.Default.Science, listOf("Pregnancy test positive", "Pregnancy test negative", "Ovulation test positive", "Ovulation test negative")),
-    SymptomGroup("Supplements", Icons.Default.Eco, listOf("Iron", "Magnesium", "Folic acid", "Vitamin D", "Calcium")),
-    SymptomGroup("Endometriosis", Icons.Default.LocalFlorist, listOf("Pelvic flare", "Sciatic pain", "Joint pain", "Bowel pain", "Bladder pain", "Sharp pelvic pain"))
-)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -48,7 +33,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     var temperature by rememberSaveable(date.toString()) { mutableStateOf(existing?.wakingTemperature.orEmpty()) }
     val validTemperature=temperature.isBlank() || validWakingTemperature(temperature)
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
-    var category by rememberSaveable { mutableStateOf("Feelings") }
+    var browseSymptoms by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
@@ -59,7 +44,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
         Column(Modifier.fillMaxWidth().fillMaxHeight(.94f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("A moment with yourself", style = MaterialTheme.typography.headlineSmall)
+                    Text("Daily cycle log", style = MaterialTheme.typography.headlineSmall)
                     Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), color = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = { close() }) { Icon(Icons.Default.Close, "Close daily log") }
@@ -79,34 +64,16 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                     item {
                         Text("Choose whatever fits", style = MaterialTheme.typography.titleLarge)
                         Text("Tap to select; tap again to remove.", style = MaterialTheme.typography.bodySmall)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(groups) { group -> FilterChip(category == group.name, { category = group.name }, label = { Text(group.name) }) }
-                        }
-                        val group = groups.first { it.name == category }
-                        group.choices.chunked(3).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { value ->
-                                    val selected = value in log.selections
-                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        FilledIconToggleButton(checked = selected, onCheckedChange = {
-                                            update(log.copy(selections = if (selected) log.selections - value else log.selections + value))
-                                        }, modifier = Modifier.size(56.dp).border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)) {
-                                            Icon(if (selected) Icons.Default.Check else group.icon, contentDescription = value)
-                                        }
-                                        Text(value, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    }
-                                }
-                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Cramps", "Fatigue", "Bloating", "Calm", "Anxious", "Headache").forEach { value ->
+                                FilterChip(value in log.selections, { update(log.copy(selections = if (value in log.selections) log.selections - value else log.selections + value)) }, label = { Text(value) }, modifier = Modifier.semantics { contentDescription = value })
                             }
                         }
-                        if (category == "Cervical mucus") Text("Mucus observations alone do not confirm ovulation.", style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${log.selections.size} selected") }
+                        Text("Pain, endometriosis, PCOS, PMS / PMDD, digestion, sleep and more.", style = MaterialTheme.typography.bodySmall)
+                        ObservationCareNote(log.selections)
                     }
-                    if (log.selections.isNotEmpty()) item {
-                        Text("Your day, gathered", style = MaterialTheme.typography.titleMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            log.selections.forEach { value -> InputChip(selected = true, onClick = { update(log.copy(selections = log.selections - value)) }, label = { Text(value) }, trailingIcon = { Icon(Icons.Default.Close, "Remove $value", Modifier.size(14.dp)) }) }
-                        }
-                    }
+
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(custom, { custom = it.take(60) }, label = { Text("Your own tag") }, modifier = Modifier.weight(1f), singleLine = true)
@@ -115,7 +82,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                     }
                     item { OutlinedTextField(log.notes, { update(log.copy(notes = it)) }, label = { Text("Anything you want to remember") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
                     item {
-                        TextButton(onClick = { details = !details }) { Text(if (details) "Close detailed observations" else "More · ratings, sleep & existing notes") }
+                        TextButton(onClick = { details = !details }) { Text(if (details) "Close detailed observations" else "Optional ratings, temperature & detailed notes") }
                     }
                     if (details || store.cyclePreferences.mode=="Trying to conceive") item {
                         OutlinedTextField(temperature,{temperature=it.take(10)},label={Text("Waking temperature (°C)")},singleLine=true,
@@ -161,6 +128,9 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             if (!future) Button(enabled=validTemperature,onClick = { saveDay() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) { Text("Save this day") }
         }
     }
+    if (browseSymptoms) SymptomPicker("Cycle symptoms", cycleTrackingGroups, log.selections,
+        previous = store.cycleLogs.flatMap { it.selections }.toSet(),
+        onChange = { update(log.copy(selections = it)) }, onClose = { browseSymptoms = false })
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
 }
 

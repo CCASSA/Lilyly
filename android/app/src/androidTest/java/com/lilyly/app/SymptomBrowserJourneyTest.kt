@@ -1,0 +1,69 @@
+package com.lilyly.app
+
+import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+
+class SymptomBrowserJourneyTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @Test fun mentalSearchCustomLabelsAndMultipleConditionsPersist() {
+        rule.runOnUiThread { rule.activity.setContent { LilylyTheme(true) { SanctuaryScreen(AppStore(rule.activity)) } } }
+        rule.onNodeWithText("Browse symptoms · 0 selected").performClick()
+        rule.onNodeWithText("Search symptoms or groups").performTextInput("OCD")
+        screenshot("symptoms-ocd.png")
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Mental reviewing"))
+        rule.onNodeWithText("Mental reviewing").performClick()
+        rule.onNodeWithText("Search symptoms or groups").performTextReplacement("MDD")
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Moving or speaking slowly"))
+        rule.onNodeWithText("Moving or speaking slowly").performClick()
+        rule.onNodeWithContentDescription("Clear symptom search").performClick()
+        rule.onNodeWithText("Selected (2)").performClick()
+        rule.onNodeWithText("Mental reviewing").assertIsDisplayed()
+        rule.onNodeWithText("Moving or speaking slowly").assertIsDisplayed()
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Add your own observation"))
+        rule.onNodeWithText("Add your own observation").performClick()
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Custom observation"))
+        rule.onNodeWithText("Custom observation").performTextInput("My personal observation")
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Add to this log"))
+        rule.onNodeWithText("Add to this log").performClick()
+        rule.onNodeWithText("Done · 3 selected").performClick()
+        rule.onNodeWithText("Save check-in").performClick()
+        rule.runOnIdle {
+            assertTrue(AppStore(rule.activity).mentalCheckIns.any { it.feelings.containsAll(setOf("Mental reviewing", "Moving or speaking slowly", "My personal observation")) })
+        }
+    }
+    @Test fun historicalCycleEditPreservesOriginalFieldsAndUnknownTags() {
+        val day = LocalDate.now().minusDays(1)
+        rule.runOnUiThread {
+            val store = AppStore(rule.activity)
+            store.upsertCycle(CycleLog(date = day.toString(), period = true, flow = "Heavy", notes = "Earlier entry", selections = setOf("My earlier label")))
+            rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(store, day, {}) } }
+        }
+        rule.onNodeWithText("Browse symptoms · 1 selected").performClick()
+        rule.onNodeWithText("Search symptoms or groups").performTextInput("Endometriosis")
+        screenshot("symptoms-endo.png")
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Pain passing stool"))
+        rule.onNodeWithText("Pain passing stool").performClick()
+        rule.onNodeWithText("Done · 2 selected").performClick()
+        rule.onNodeWithText("Save this day").performClick()
+        rule.runOnIdle {
+            val saved = AppStore(rule.activity).cycleLogs.single { it.date == day.toString() }
+            assertEquals("Earlier entry", saved.notes)
+            assertEquals("Heavy", saved.flow)
+            assertTrue(saved.period)
+            assertEquals(setOf("My earlier label", "Pain passing stool"), saved.selections)
+        }
+    }
+    private fun screenshot(name: String) {
+        rule.waitForIdle()
+        val image = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        File(rule.activity.filesDir, name).outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

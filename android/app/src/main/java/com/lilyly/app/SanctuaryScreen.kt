@@ -40,12 +40,13 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SanctuaryScreen(store: AppStore, initialTab: String = "Check-in", onJournal: (JournalEntry)->Unit = {}, onInsights:()->Unit = {}) {
     var tab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
     Column(Modifier.padding(horizontal = 16.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(listOf("Check-in", "My Mind", "Medication", "Therapy", "Support", "Patterns")) { item ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Check-in", "My Mind", "Medication", "Therapy", "Support", "Patterns").forEach { item ->
                 FilterChip(selected = tab == item, onClick = { if(item=="Patterns") onInsights() else tab = item }, label = { Text(item) })
             }
         }
@@ -68,6 +69,8 @@ private fun MentalCheckInTab(store: AppStore) {
     var draft by rememberSaveable { mutableStateOf(MentalCheckIn(detailedRatings = false).toJson().toString()) }
     var check by remember { mutableStateOf(MentalCheckIn.fromJson(JSONObject(draft))) }
     androidx.compose.runtime.LaunchedEffect(check) { draft = check.toJson().toString() }
+    var browseSymptoms by rememberSaveable { mutableStateOf(false) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
     var detail by rememberSaveable { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
@@ -85,15 +88,18 @@ private fun MentalCheckInTab(store: AppStore) {
             Text("Choose whatever fits", style = MaterialTheme.typography.titleLarge)
             Text("There is room for more than one feeling.", style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Calm", "Happy", "Connected", "Hopeful", "Anxious", "Sad", "Overwhelmed", "Irritable", "Numb", "Empty", "Sensory overload", "Disconnected", "Tired", "Restless", "Focused", "Need space").forEach { feeling ->
+                listOf("Calm", "Happy", "Anxious", "Sad", "Overwhelmed", "Tired").forEach { feeling ->
                     FilterChip(feeling in check.feelings, {
                         saved = false
                         check = check.copy(feelings = if (feeling in check.feelings) check.feelings - feeling else check.feelings + feeling)
                     }, label = { Text(feeling) })
                 }
             }
+            androidx.compose.material3.OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${check.feelings.size} selected") }
+            Text("Open OCD, MDD, ADHD, autism, anxiety, trauma and other groups—or search.", style = MaterialTheme.typography.bodySmall)
+            ObservationCareNote(check.feelings)
             BotanicalDivider()
-            TextButton(onClick = { detail = !detail }) { Text(if (detail) "Close deeper check-in" else "A deeper check-in · optional") }
+            TextButton(onClick = { detail = !detail }) { Text(if (detail) "Close deeper check-in" else "Optional symptom ratings") }
         }
         if (detail) {
             item {
@@ -135,9 +141,9 @@ private fun MentalCheckInTab(store: AppStore) {
             }
         }
         item {
-            Text("Recent check-ins", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { showHistory = !showHistory }) { Text(if (showHistory) "Hide recent check-ins" else "View recent check-ins") }
         }
-        items(store.mentalCheckIns.take(12)) { item ->
+        if (showHistory) items(store.mentalCheckIns.take(12)) { item ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(item.dateTime.take(16).replace("T", "  "), fontWeight = FontWeight.SemiBold)
@@ -157,6 +163,10 @@ private fun MentalCheckInTab(store: AppStore) {
         }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) { Text(if (saved) "Saved ✓" else "Save check-in") }
     }
 
+    if (browseSymptoms) SymptomPicker("Sanctuary symptoms", mindTrackingGroups, check.feelings,
+        previous = store.mentalCheckIns.flatMap { it.feelings }.toSet(),
+        onChange = { check = check.copy(feelings = it); saved = false }, onClose = { browseSymptoms = false })
+
 }
 
 @Composable
@@ -166,6 +176,8 @@ private fun MentalProfileTab(store: AppStore) {
     var exploring by rememberSaveable { mutableStateOf(stored?.optString("exploring") ?: "") }
     var notes by rememberSaveable { mutableStateOf(stored?.optString("notes") ?: store.mentalProfile) }
     var saved by remember { mutableStateOf(false) }
+    var conditionTarget by rememberSaveable { mutableStateOf("") }
+    var conditionSearch by rememberSaveable { mutableStateOf("") }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Text("My mind, in my words", style = MaterialTheme.typography.headlineSmall)
@@ -174,6 +186,26 @@ private fun MentalProfileTab(store: AppStore) {
         }
         item { OutlinedTextField(diagnosed, { diagnosed = it; saved = false }, label = { Text("Professionally diagnosed") }, supportingText = { Text("Conditions a qualified professional has diagnosed.") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
         item { OutlinedTextField(exploring, { exploring = it; saved = false }, label = { Text("Exploring or wondering about") }, supportingText = { Text("Questions to explore, kept separate from diagnoses.") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
+        item {
+            Text("Add a condition to your profile", style = MaterialTheme.typography.titleMedium)
+            Text("Choose where it belongs. Browsing symptoms never adds a diagnosis.", style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(onClick = { conditionTarget = if (conditionTarget == "diagnosed") "" else "diagnosed" }) { Text("Diagnosed conditions") }
+                TextButton(onClick = { conditionTarget = if (conditionTarget == "exploring") "" else "exploring" }) { Text("Exploring conditions") }
+            }
+            if (conditionTarget.isNotEmpty()) OutlinedTextField(conditionSearch, { conditionSearch = it }, label = { Text("Search conditions") }, modifier = Modifier.fillMaxWidth())
+        }
+        if (conditionTarget.isNotEmpty()) {
+            items(conditionNames.filter { it.contains(conditionSearch.trim(), true) }) { name ->
+                TextButton(onClick = {
+                    if (conditionTarget == "diagnosed") {
+                        if (diagnosed.lines().none { it.trim().equals(name, true) }) diagnosed = listOf(diagnosed.trim(), name).filter { it.isNotEmpty() }.joinToString("\n")
+                    } else if (exploring.lines().none { it.trim().equals(name, true) }) exploring = listOf(exploring.trim(), name).filter { it.isNotEmpty() }.joinToString("\n")
+                    saved = false
+                }, modifier = Modifier.fillMaxWidth()) { Text("Add $name to $conditionTarget") }
+            }
+            item { Text("Not listed? Type any condition in the fields above. Keep your own wording."); TextButton(onClick = { conditionTarget = "" }) { Text("Close condition list") } }
+        }
         item { OutlinedTextField(notes, { notes = it; saved = false }, label = { Text("My context & previous notes") }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
         item { Button(onClick = { store.updateMentalProfile(JSONObject().put("diagnosed", diagnosed).put("exploring", exploring).put("notes", notes).toString()); saved = true }) { Text(if (saved) "Saved" else "Keep my profile") } }
         item { Text("Lilyly does not infer a diagnosis from your entries.", style = MaterialTheme.typography.bodySmall) }

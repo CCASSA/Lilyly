@@ -1,1 +1,1 @@
-0.32: production preflight and Android journeys including waking temperatures and intentional empty journals.
+0.33 symptom browser and expanded researched tracking; deliberate build
