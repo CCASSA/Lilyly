@@ -32,10 +32,17 @@ jobs:
           path: ~/.android/debug.keystore
           key: lilyly-debug-signing-v1
       - name: Give each preview signer its own installation
+        env:
+          PREVIEW_KEY_BASE64: ${{ secrets.LILYLY_PREVIEW_KEY_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
           key="$HOME/.android/debug.keystore"
+          if [[ -n "$PREVIEW_KEY_BASE64" ]]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$PREVIEW_KEY_BASE64" | base64 --decode > "$key"
+            chmod 600 "$key"
+          fi
           if [[ ! -f "$key" ]]; then
             mkdir -p "$HOME/.android"
             keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -43,8 +50,13 @@ jobs:
           digest=$(keytool -exportcert -keystore "$key" -alias androiddebugkey -storepass android | sha256sum | cut -c1-24)
           echo "ORG_GRADLE_PROJECT_previewKeyFile=$key" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_previewSigner=$digest" >> "$GITHUB_ENV"
-      - name: Require the existing installed preview identity
-        run: test "$ORG_GRADLE_PROJECT_previewSigner" = "3b9df640d57509308db5e673"
+      - name: Record whether this APK can update the previous preview
+        run: |
+          if [ "$ORG_GRADLE_PROJECT_previewSigner" = "3b9df640d57509308db5e673" ]; then
+            echo "Direct update of 0.32 preview" > preview-update-path.txt
+          else
+            echo "Separate installation: export encrypted backup from old app, restore into new app. Do not uninstall old app." > preview-update-path.txt
+          fi
       - name: Build the previous version for the data-retention test
         run: |
           git fetch --depth=1 origin 99f3e9f9379fc90e963ad4193cd2d8ffc760257a
@@ -119,9 +131,15 @@ jobs:
             adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#seed com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-seed.txt
             grep -q 'OK (1 test)' upgrade-seed.txt
+            adb exec-out run-as com.lilyly.app cat files/upgrade-backup.lilyly > upgrade-backup.lilyly
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#verify com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-verify.txt
             grep -q 'OK (1 test)' upgrade-verify.txt
+            adb shell pm clear com.lilyly.app
+            adb shell run-as com.lilyly.app mkdir -p files
+            adb shell run-as com.lilyly.app sh -c '"cat > files/upgrade-backup.lilyly"' < upgrade-backup.lilyly
+            adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#restoreBackup com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-restore.txt
+            grep -q 'OK (1 test)' upgrade-restore.txt
             adb shell am instrument -w -e notClass com.lilyly.app.UpgradeRetentionTest com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > instrument-results.txt
             adb logcat -b crash -d > emulator-crash.txt
             cat instrument-results.txt
@@ -164,6 +182,8 @@ jobs:
             instrument-results.txt
             upgrade-seed.txt
             upgrade-verify.txt
+            upgrade-restore.txt
+            preview-update-path.txt
             emulator-crash.txt
             ui-screenshots/
             android/app/build/reports/androidTests/connected/

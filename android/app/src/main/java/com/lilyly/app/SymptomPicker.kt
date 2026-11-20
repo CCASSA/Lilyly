@@ -29,6 +29,7 @@ internal fun SymptomPicker(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
+    var collapsedSearchGroups by rememberSaveable(query) { mutableStateOf(emptyList<String>()) }
     var onlySelected by rememberSaveable { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
     var showCustom by rememberSaveable { mutableStateOf(false) }
@@ -60,9 +61,9 @@ internal fun SymptomPicker(
                     } else {
                         if (matches.isEmpty()) item { Text("No matching observations. Try another word or add your own below.") }
                         matches.forEach { group ->
-                            val open = expanded == group.id || query.isNotBlank()
+                            val open = if (query.isNotBlank()) group.id !in collapsedSearchGroups else expanded == group.id
                             item(key = "group:${group.id}") {
-                                TextButton(onClick = { expanded = if (expanded == group.id) "" else group.id }, modifier = Modifier.fillMaxWidth()) {
+                                TextButton(onClick = { if (query.isNotBlank()) collapsedSearchGroups = if (group.id in collapsedSearchGroups) collapsedSearchGroups - group.id else collapsedSearchGroups + group.id else expanded = if (expanded == group.id) "" else group.id }, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                                         Text(group.title, style = MaterialTheme.typography.titleMedium)
                                         Text("${group.choices.count { it in selected }} selected · ${group.choices.size} options", style = MaterialTheme.typography.bodySmall)

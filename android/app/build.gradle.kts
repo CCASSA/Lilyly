@@ -30,7 +30,7 @@ android {
             require(signerId == null || signerId.matches(Regex("[0-9a-f]{24}"))) { "Invalid preview signing fingerprint" }
             applicationIdSuffix = if (signerId == null) ".preview" else ".preview.k" + signerId
             versionNameSuffix = "-preview"
-            manifestPlaceholders["appLabel"] = if (signerId == null) "Lilyly Garden Preview" else "Lilyly Garden · Moon"
+            manifestPlaceholders["appLabel"] = if (signerId == null) "Lilyly Garden Preview" else "Lilyly · Symptoms"
             matchingFallbacks += listOf("debug")
         }
         release {

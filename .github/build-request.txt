@@ -1,1 +1,1 @@
-0.33 symptom browser and expanded researched tracking; deliberate build
+0.33 deliberate retry: verified cache miss; separate preview with encrypted migration verification
