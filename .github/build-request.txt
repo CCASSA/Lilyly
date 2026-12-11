@@ -1,1 +1,1 @@
-0.52 deliberate validation: encrypt unfinished PDF selections and sweep stale temporary export files
+0.53 deliberate validation: private dated pregnancy notebook, independent of predictions and existing daily records

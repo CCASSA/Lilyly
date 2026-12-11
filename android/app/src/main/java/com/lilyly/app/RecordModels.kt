@@ -100,7 +100,8 @@ data class CycleLog(
     val pregnancyTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
     val ovulationTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
     val periodStartMark: PeriodStartMark = PeriodStartMark.AUTOMATIC,
-    val methodChanges: List<DatedMethodChange> = emptyList()
+    val methodChanges: List<DatedMethodChange> = emptyList(),
+    val pregnancyNote: PregnancyDayNote = PregnancyDayNote()
 ) {
     fun recordedHomeTests() = buildList {
         if (pregnancyTest != HomeTestResult.NOT_RECORDED) add("Pregnancy test · ${pregnancyTest.label}")
@@ -114,7 +115,7 @@ data class CycleLog(
         .put("selections", JSONArray(selections.toList())).put("ratingsRecorded", ratingsRecorded).put("wakingTemperature",wakingTemperature)
         .put("contraceptionOnDate", contraceptionOnDate.name)
         .put("pregnancyTest", pregnancyTest.name).put("ovulationTest", ovulationTest.name)
-        .put("periodStartMark", periodStartMark.name).put("methodChanges", JSONArray(methodChanges.map { it.toJson() }))
+        .put("periodStartMark", periodStartMark.name).put("methodChanges", JSONArray(methodChanges.map { it.toJson() })).put("pregnancyNote",pregnancyNote.toJson())
 
     companion object {
         fun fromJson(o: JSONObject) = CycleLog(
@@ -131,7 +132,8 @@ data class CycleLog(
             pregnancyTest = HomeTestResult.fromStored(o.optString("pregnancyTest")),
             ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest")),
             periodStartMark = PeriodStartMark.fromStored(o.optString("periodStartMark")),
-            methodChanges = readMethodChanges(o.optJSONArray("methodChanges"))
+            methodChanges = readMethodChanges(o.optJSONArray("methodChanges")),
+            pregnancyNote = PregnancyDayNote.fromJson(o.optJSONObject("pregnancyNote"))
         )
     }
 }

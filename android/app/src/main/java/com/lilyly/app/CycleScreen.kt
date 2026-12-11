@@ -65,6 +65,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     var selectedText by rememberSaveable(initialDate) { mutableStateOf(openingDate.toString()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var pregnancyNotebook by rememberSaveable {mutableStateOf(false)}
     var history by rememberSaveable { mutableStateOf(false) }
     var methodTimeline by rememberSaveable { mutableStateOf(false) }
     var editMethod by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +84,9 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
             }
             TextButton(onClick={history=true}) {Text("Cycle history")}
             TextButton(onClick={methodTimeline=true}) {Text("Contraception timeline")}
+            if(prefs.mode=="Pregnancy" || store.cycleLogs.any {it.pregnancyNote.hasText()}) {
+                TextButton(onClick={pregnancyNotebook=true}) {Text("Open pregnancy notebook")}
+            }
             CycleWheel(today, pattern, prefs) { selectedText = today.toString(); editing = true }
             if (prefs.mode == "Pregnancy") {
                 val savedDueDate = prefs.visibleDueDate()
@@ -157,6 +161,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
         if(prefs.mode=="Trying to conceive" || store.cycleLogs.any {it.wakingTemperature.isNotBlank()}) item {TemperatureChart(store.cycleLogs,today)}
         item { Spacer(Modifier.height(20.dp)) }
     }
+    if(pregnancyNotebook) PregnancyNotebook(store,today,onClose={pregnancyNotebook=false})
     if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false },openMethodChanges=editMethod)
     if(methodTimeline) ContraceptionTimelineSheet(store.cycleLogs,today,onEdit={day ->
         selectedText=day.toString();monthText=YearMonth.from(day).toString();methodTimeline=false;editMethod=true;editing=true
