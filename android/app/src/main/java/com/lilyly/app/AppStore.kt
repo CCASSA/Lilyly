@@ -330,6 +330,14 @@ class AppStore(context: Context) {
         saveCycle()
     }
 
+    internal fun removeDailyCycleLog(date: String) {
+        val index = cycleLogs.indexOfFirst { it.date == date }
+        if (index < 0) return
+        val remaining = cycleLogs[index].pregnancyNoteOnly()
+        if (remaining == null) cycleLogs.removeAt(index) else cycleLogs[index] = remaining
+        saveCycle()
+    }
+
     fun addMentalCheckIn(item: MentalCheckIn) { mentalCheckIns.add(0, item); saveMental() }
     fun addMedication(item: Medication) {
         val i=medications.indexOfFirst {it.id==item.id}

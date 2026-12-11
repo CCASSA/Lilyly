@@ -59,6 +59,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(openMethodChanges) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable(date.toString()) { mutableStateOf(false) }
     val initial = remember(date) { (existing?.copy() ?: log).toJson().toString() }
     fun close() { if (draft != initial || temperature!=existing?.wakingTemperature.orEmpty()) confirmClose = true else onClose() }
     val future = date.isAfter(LocalDate.now())
@@ -221,6 +222,13 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                             Text("Medication taken/skipped records live in Sanctuary and appear in your daily summary here.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    if (existing != null && (existing.hasDailyCycleContent() || !existing.pregnancyNote.hasText())) {
+                        item("remove-daily-log") {
+                            TextButton(onClick={confirmRemove=true}) {
+                                Text("Remove saved daily log", color=MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                     item { Spacer(Modifier.height(12.dp)) }
                 }
             }
@@ -237,6 +245,18 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             runCatching {LocalDate.parse(row.date)}.getOrNull()?.let {it to row.selections}
         },date.minusDays(1)),catalog="cycle", pins=store.pinnedObservations("cycle"),
         onTogglePin={store.toggleObservationPin("cycle",it)})
+    if (confirmRemove && existing != null) AlertDialog(
+        onDismissRequest={confirmRemove=false},
+        title={Text("Remove the daily log for $date?")},
+        text={Text(
+            "This removes this date’s Cycle details, including symptoms, test results and unsaved edits. " +
+                "Pregnancy notebook notes, other dates and other Lilyly records stay. Copies already exported or backed up won’t change."
+        )},
+        confirmButton={TextButton(onClick={store.removeDailyCycleLog(date.toString()); onClose()}) {
+            Text("Remove daily log",color=MaterialTheme.colorScheme.error)
+        }},
+        dismissButton={TextButton(onClick={confirmRemove=false}) {Text("Keep daily log")}}
+    )
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
 }
 

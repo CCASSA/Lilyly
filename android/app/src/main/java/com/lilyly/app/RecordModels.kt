@@ -144,6 +144,13 @@ data class CycleLog(
     }
 }
 
+/** A date may hold both an independent notebook entry and the daily Cycle form. */
+internal fun CycleLog.hasDailyCycleContent(): Boolean =
+    copy(pregnancyNote = PregnancyDayNote()) != CycleLog(id=id,date=date)
+
+internal fun CycleLog.pregnancyNoteOnly(): CycleLog? =
+    pregnancyNote.takeIf(PregnancyDayNote::hasText)?.let { CycleLog(id=id,date=date,pregnancyNote=it) }
+
 data class MentalCheckIn(
     val id: String = UUID.randomUUID().toString(),
     var dateTime: String = LocalDateTime.now().toString(),

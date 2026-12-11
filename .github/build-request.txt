@@ -1,1 +1,1 @@
-0.78 deliberate validation: existing reproductive guidance is visible at selection without scrolling
+0.79 deliberate validation: confirm removal of a selected Cycle day without affecting its pregnancy note or other dates
