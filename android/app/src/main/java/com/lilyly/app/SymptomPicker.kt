@@ -26,7 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 
 /** Separate full-screen browser keeps both daily forms short and the Done action visible.
  * Changes belong to the parent's saveable draft; Done never silently saves a health record. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SymptomPicker(
     title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
@@ -68,7 +68,7 @@ internal fun SymptomPicker(
                     modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
                     FilterChip(onlySelected, {
                         focus.clearFocus()

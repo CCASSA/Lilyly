@@ -4,6 +4,11 @@ import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -14,6 +19,28 @@ import java.time.LocalDate
 
 class SymptomBrowserJourneyTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @Test fun largeTextKeepsSearchCheckboxAndDoneUsable() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val original = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(original.density, fontScale = 2f)) {
+                    LilylyTheme(true) { SanctuaryScreen(AppStore(rule.activity)) }
+                }
+            }
+        }
+        rule.onNodeWithTag("sanctuary-check-in").performScrollToNode(hasText("Browse symptoms · 0 selected"))
+        rule.onNodeWithText("Browse symptoms · 0 selected").performClick()
+        val search = rule.onNodeWithText("Search symptoms or groups")
+        search.performTextInput("OCD")
+        search.performImeAction()
+        val label = "Mental reviewing"
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText(label))
+        rule.onNodeWithText(label).assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performClick()
+        rule.onNodeWithText("Done · 1 selected").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("sanctuary-check-in").performScrollToNode(hasText("Browse symptoms · 1 selected"))
+        rule.onNodeWithText("Browse symptoms · 1 selected").assertIsDisplayed()
+    }
     @Test fun mentalSearchCustomLabelsAndMultipleConditionsPersist() {
         rule.runOnUiThread { rule.activity.setContent { LilylyTheme(true) { SanctuaryScreen(AppStore(rule.activity)) } } }
         rule.onNodeWithText("Browse symptoms · 0 selected").performClick()

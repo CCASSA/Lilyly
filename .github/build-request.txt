@@ -1,1 +1,1 @@
-0.40 deliberate validation: prescribed weekdays, preserved dose history and matching private reminders
+0.41 deliberate validation: expanded text, keyboard dismissal, and symptom checkbox semantics

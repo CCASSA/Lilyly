@@ -2,24 +2,33 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full dream application is not complete at 0.32.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.40.
 
 ## Current gaps to close
 
 | Area | Existing foundation | Work still needed before calling the dream complete |
 | --- | --- | --- |
-| Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception records and phase comparisons | Full pregnancy/TTC experiences, contraception start/stop timelines beyond individual daily logs, explicit start corrections independent of the grouping rule and better uncertainty handling |
-| Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes and connected goals | Richer practice management, appointment reminders, deeper longitudinal review and reviewed educational content |
-| Medication | Scheduled/PRN records, reminders, manual refill tracking | Complex schedules, inventory depth, medication correlations and physical-device reminder reliability |
-| Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context/music cards and reading-copy PDFs | Richer decorations and composition tools, large-canvas performance, exact canvas export and further handwriting/stylus polish |
+| Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, an optional user-entered due date, and phase comparisons | Richer pregnancy/TTC experiences, contraception start/stop timelines beyond individual daily logs and better estimate uncertainty handling |
+| Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, and connected goals | Richer practice management, appointment reminders, deeper longitudinal review and reviewed educational content |
+| Medication | Scheduled/PRN records, weekday schedules, private reminders, manual refill tracking | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
+| Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
 | Tarot and witchcraft | Visual deck, personal spreads, reading history, journal links, ritual records | Richer original/licensed card art, freeform/larger spreads, expanded reviewed references and personal correspondences |
-| Reading Nook | Themed shelves, EPUB/PDF import, saved passages, sessions and daily threads | Richer EPUB rendering, exact inline highlights, larger-library/performance checks and reading insights |
+| Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, and daily threads | Richer EPUB rendering, exact inline highlights, larger-library/performance checks and reading insights |
 | Moon | Browsable local lunar calendar, upcoming estimates, moon pages, day threads and seasonal dates | Ephemeris accuracy review, broader accessibility and physical-device validation |
 | Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
 | Music | Existing page music memories retained as plain notes | Spotify removed by owner decision; no Spotify account/domain setup is required |
 | Inspiration | Local image imports, credited source cards, Android share review and scrapbook insertion | Deeper boards/collections, media management and physical-device checks with third-party senders |
 | Visual system | Atmospheric themes, room art and progressive disclosure in key spaces | Consistent polish across remaining forms, transitions, curated typography, decoration controls and accessibility |
 | Privacy and release | Local encrypted records, lock, screenshot protection, encrypted backup/merge restore | Independent privacy review, migration/restore stress testing, signing continuity, physical Samsung checks, Play testing-track validation and publisher sign-off |
+
+## Recent verified preview baselines
+
+- [0.36](https://github.com/CCASSA/Lilyly/actions/runs/48687927002): dated contraception and test results, explicit period-start corrections; 39 Android journeys.
+- [0.38](https://github.com/CCASSA/Lilyly/actions/runs/48693450812): optional user-entered due date, Reading Nook filters, and more reliable custom observations.
+- [0.39](https://github.com/CCASSA/Lilyly/actions/runs/48695442400): PNG export of the in-app scrapbook canvas including local photos; 42 Android journeys.
+- [0.40](https://github.com/CCASSA/Lilyly/actions/runs/48697499448): weekday medication schedule recording, notification timing rules and retention of existing dose logs; 43 Android journeys.
+
+These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 
 ## Evidence required for a finished feature
 
