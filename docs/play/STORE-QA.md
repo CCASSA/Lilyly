@@ -20,7 +20,7 @@ The build checks are technical evidence only. Review the final bundle on a Play 
 
 ## Android version coverage
 
-The production emulator check now plans separate results for API 26 (minimum supported) and API 36 (target). Each job verifies the installed emulator API, split installation, launch, and compiled backup exclusions. The regular app journey run used API 35 for the [0.81 preview](https://github.com/CCASSA/Lilyly/actions/runs/48806025341). This matrix does not replace full journeys on both platform versions, an ARM device test, Android transfer between real phones, or a Play-delivered install. Follow the [Android SDK compatibility guidance](https://developer.android.com/guide/topics/manifest/uses-sdk-element) if the platform bounds change.
+The [0.81 production emulator matrix](https://github.com/CCASSA/Lilyly/actions/runs/48808932043) passed at API 26 (minimum supported) and API 36 (target), at source `224cfdd6a6a390637b623102b7e00c88b61703b0`. Both x86_64 jobs confirmed the actual emulator API, installed the test-key production splits, launched the app, and verified the offline manifest and compiled backup exclusions. The regular [0.81 preview milestone](https://github.com/CCASSA/Lilyly/actions/runs/48806025341) separately passed 76 Android journeys on API 35. This matrix does not replace full journeys on both platform versions, an ARM device test, Android transfer between real phones, or a Play-delivered install. Follow the [Android SDK compatibility guidance](https://developer.android.com/guide/topics/manifest/uses-sdk-element) if the platform bounds change.
 
 ## Samsung check with synthetic data
 
