@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -48,7 +49,7 @@ internal fun VisualScrapbookExport(entries: List<JournalEntry>) {
         val file=name?.takeIf {it.matches(Regex("visual-scrapbook-[0-9]+\\.pdf"))}?.let {File(context.cacheDir,it)}
         pendingName=null
         if(uri==null)file?.delete()
-        else scope.launch {
+        else scope.launch(Dispatchers.Main.immediate) {
             preparing=true
             try {
                 withContext(Dispatchers.IO) {
@@ -68,7 +69,7 @@ internal fun VisualScrapbookExport(entries: List<JournalEntry>) {
     }
     fun finish(stage: File, count: Int) {
         chosen=emptyList()
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             try {
                 val pdf=withContext(Dispatchers.IO) {
                     File.createTempFile("visual-scrapbook-",".pdf",context.cacheDir).also {target ->
@@ -135,6 +136,7 @@ internal fun VisualScrapbookExport(entries: List<JournalEntry>) {
 
 @Composable
 private fun RenderVisualScrapbookPage(page: JournalEntry,target: File,onReady: ()->Unit,onError: (String)->Unit) {
+    val view=LocalView.current
     val layer=rememberGraphicsLayer()
     val pieces=remember(page.canvasJson) {pagePieces(page.canvasJson)}
     val photos=remember {mutableStateMapOf<String,Boolean>()}
@@ -145,35 +147,44 @@ private fun RenderVisualScrapbookPage(page: JournalEntry,target: File,onReady: (
     val ready=expected.all {photos[it]==true}
     val unavailable=expected.any {photos[it]==false}
     var artworkDrawn by remember {mutableStateOf(false)}
+    val capturePosted=remember(ready) {java.util.concurrent.atomic.AtomicBoolean(false)}
     LaunchedEffect(ready,unavailable,artworkDrawn) {
-        if(unavailable){onError("A photo on ${page.title.ifBlank {"this page"}} could not be opened. No PDF was saved.");return@LaunchedEffect}
+        if(unavailable){
+            withContext(Dispatchers.Main.immediate) {
+                onError("A photo on ${page.title.ifBlank {"this page"}} could not be opened. No PDF was saved.")
+            }
+            return@LaunchedEffect
+        }
         if(!ready || !artworkDrawn) {
             kotlinx.coroutines.delay(15_000)
-            onError(if(!ready) "A photo took too long to load. No PDF was saved." else "The canvas could not be captured. No PDF was saved.")
+            withContext(Dispatchers.Main.immediate) {
+                onError(if(!ready) "A photo took too long to load. No PDF was saved." else "The canvas could not be captured. No PDF was saved.")
+            }
             return@LaunchedEffect
         }
         try {
-            withFrameNanos {}
-            withFrameNanos {}
-            val size=layer.size
-            require(size.width>0 && size.height>0 && size.width.toLong()*size.height<=6_000_000L) {"The canvas could not be captured."}
-            val raw=layer.toImageBitmap().asAndroidBitmap()
-            withContext(Dispatchers.IO) {
-                val scale=min(1f,min(1000f/raw.width,1200f/raw.height))
-                val bitmap=if(scale<1f)Bitmap.createScaledBitmap(raw,(raw.width*scale).roundToInt(),(raw.height*scale).roundToInt(),true) else raw
-                try {
-                    check(target.outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}) {"The page could not be prepared."}
-                } finally {if(bitmap!==raw)bitmap.recycle()}
+            withContext(Dispatchers.Main.immediate) {
+                val size=layer.size
+                require(size.width>0 && size.height>0 && size.width.toLong()*size.height<=6_000_000L) {"The canvas could not be captured."}
+                val raw=layer.toImageBitmap().asAndroidBitmap()
+                withContext(Dispatchers.IO) {
+                    val scale=min(1f,min(1000f/raw.width,1200f/raw.height))
+                    val bitmap=if(scale<1f)Bitmap.createScaledBitmap(raw,(raw.width*scale).roundToInt(),(raw.height*scale).roundToInt(),true) else raw
+                    try {
+                        check(target.outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}) {"The page could not be prepared."}
+                    } finally {if(bitmap!==raw)bitmap.recycle()}
+                }
+                onReady()
             }
-            onReady()
         } catch(cancelled: CancellationException) {throw cancelled}
-        catch(error: Exception) {onError(error.message ?: "The page could not be prepared.")}
+        catch(error: Exception) {withContext(Dispatchers.Main.immediate) {onError(error.message ?: "The page could not be prepared.")}}
     }
     Box(Modifier.widthIn(max=400.dp)) {
         ScrapbookArtwork(page,pieces,Modifier.drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
-            if(ready && !artworkDrawn) artworkDrawn=true
+            // Signal completion after the render pass on Android's UI thread.
+            if(ready && capturePosted.compareAndSet(false,true)) view.post {artworkDrawn=true}
         },onPhotoState={id,loaded -> if(loaded==null)photos.remove(id) else photos[id]=loaded})
     }
 }

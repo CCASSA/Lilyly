@@ -42,6 +42,7 @@ class VisualScrapbookJourneyTest {
             val owner=object : ActivityResultRegistryOwner {
                 override val activityResultRegistry=object : ActivityResultRegistry() {
                     override fun <I, O> onLaunch(requestCode: Int,contract: ActivityResultContract<I,O>, input: I, options: ActivityOptionsCompat?) {
+                        assertEquals(android.os.Looper.getMainLooper(),android.os.Looper.myLooper())
                         filename=input.toString()
                         dispatchResult(requestCode,Uri.fromFile(output))
                     }
