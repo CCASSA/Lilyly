@@ -1,1 +1,1 @@
-0.57 deliberate validation: show care guidance once and improve IME navigation for share attribution
+0.58 deliberate validation: accessible scrapbook layer selection, ordering and nudge controls

@@ -58,6 +58,7 @@ fun piecesJson(pieces: List<PagePiece>) = JSONArray().apply { pieces.forEach { p
 internal fun ScrapbookCanvas(entry: JournalEntry, onChange: (JournalEntry) -> Unit, onPhoto: () -> Unit, contextStamp: String) {
     val context=androidx.compose.ui.platform.LocalContext.current
     var sourceError by remember {mutableStateOf("")}
+    var layersOpen by rememberSaveable(entry.id) {mutableStateOf(false)}
     val pieces = remember(entry.canvasJson) { pagePieces(entry.canvasJson) }
     var selectedId by rememberSaveable(entry.id) { mutableStateOf<String?>(null) }
     val selected = pieces.firstOrNull { it.id == selectedId }
@@ -130,7 +131,8 @@ internal fun ScrapbookCanvas(entry: JournalEntry, onChange: (JournalEntry) -> Un
             TextButton(enabled=undo.isNotEmpty(),onClick={redo=redo+entry.canvasJson;onChange(entry.copy(canvasJson=undo.last()));undo=undo.dropLast(1);selectedId=null}) {Text("Undo")}
             TextButton(enabled=redo.isNotEmpty(),onClick={undo=undo+entry.canvasJson;onChange(entry.copy(canvasJson=redo.last()));redo=redo.dropLast(1);selectedId=null}) {Text("Redo")}
         }
-        Text("Drag an element to move it. Select it to edit, resize or turn it.", style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick={layersOpen=true}) {Text("Manage layers")}
+        Text("Drag an element to move it, or use Manage layers. Select it to edit, resize or turn it.", style = MaterialTheme.typography.bodySmall)
         val night = entry.paper == "Midnight"
         val paperColor = if (night) Color(0xFF222032) else if (entry.paper == "Botanical") Color(0xFFE3E5D5) else Color(0xFFF0E5D1)
         val ink = if (night) Color(0xFFE8DABF) else Color(0xFF3C3035)
@@ -228,6 +230,8 @@ internal fun ScrapbookCanvas(entry: JournalEntry, onChange: (JournalEntry) -> Un
             TextButton(onClick = { changeCanvas(piecesJson(pieces.filterNot { it.id == piece.id })); selectedId = null }) { Text("Remove selected element") }
         }
     }
+    if(layersOpen) ScrapbookLayers(pieces,selectedId,select={selectedId=it},update={update(it)},
+        order={changeCanvas(piecesJson(it))},onClose={layersOpen=false})
     if (exportReview) AlertDialog(
         onDismissRequest = { exportReview = false; captureCanvas = false },
         title = { Text("Export this scrapbook canvas?") },
