@@ -1,0 +1,62 @@
+package com.lilyly.app
+
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
+import java.time.YearMonth
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class FertilityRecordsJourneyTest {
+    @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+
+    @Test fun showsOnlyLoggedReadingsAndOpensTheMatchingDay() {
+        val today=LocalDate.now()
+        val month=YearMonth.from(today)
+        val prior=month.minusMonths(1).atDay(12).toString()
+        val rows=listOf(
+            CycleLog(date=today.toString(),wakingTemperature="36.55",ovulationTest=HomeTestResult.UNCLEAR),
+            CycleLog(date=today.minusDays(3).toString(), notes="No temperature or test"),
+            CycleLog(date=prior,pregnancyTest=HomeTestResult.NEGATIVE)
+        )
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("settings" to secure.get("settings","{}"), "cycle" to secure.get("cycle","[]"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store=AppStore(rule.activity)
+                rows.forEach {store.upsertCycle(it)}
+                store.updateCyclePreferences(CyclePreferences(mode="Trying to conceive"))
+                rule.activity.setContent {MaterialTheme {CycleScreen(store)}}
+            }
+            rule.onNodeWithText("Temperatures & tests").performClick()
+            val list=rule.onNodeWithTag("fertility-records")
+            list.performScrollToNode(hasText("Waking temperature · 36.55 °C"))
+            rule.onNodeWithText("Ovulation test · Unclear / invalid").assertExists()
+            list.performScrollToNode(hasText("Home tests"))
+            rule.onNodeWithText("Home tests").performClick()
+            rule.onNodeWithText("Waking temperature · 36.55 °C").assertDoesNotExist()
+            list.performScrollToNode(hasText("Earlier month"))
+            rule.onNodeWithText("Earlier month").performClick()
+            list.performScrollToNode(hasText("Pregnancy test · Negative"))
+            rule.onNodeWithText("Pregnancy test · Negative").assertExists()
+            list.performScrollToNode(hasText("Open log for $prior"))
+            rule.onNodeWithText("Open log for $prior").performClick()
+            rule.onNodeWithText("Daily cycle log").assertIsDisplayed()
+            rule.runOnUiThread {
+                val reloaded=AppStore(rule.activity)
+                assertEquals("Trying to conceive",reloaded.cyclePreferences.mode)
+                assertEquals(rows.associateBy {it.date},reloaded.cycleLogs.associateBy {it.date})
+            }
+        } finally {
+            rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}
+        }
+    }
+}
