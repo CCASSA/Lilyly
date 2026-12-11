@@ -68,38 +68,43 @@ fun RitualScreen(store:AppStore,onBack:()->Unit,onPages:()->Unit,onCorrespondenc
             val details=RitualDetails.fromJson(page.ritualJson)
             fun change(value:RitualDetails) {editing=page.copy(ritualJson=value.toJson()).toJson().toString()}
             var tab by rememberSaveable(page.id) {mutableStateOf("Intention")}
-            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=20.dp).testTag("ritual-editor"),contentPadding=PaddingValues(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                item {
-                    OutlinedTextField(page.title,{editing=page.copy(title=it).toJson().toString()},label={Text("Ritual title")},modifier=Modifier.fillMaxWidth())
-                    LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {items(listOf("Intention","Gather & practise","Reflection")) {label -> FilterChip(tab==label,{tab=label},label={Text(label)})}}
-                }
-                item {
-                    when(tab) {
-                        "Intention" -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(details.intention,{change(details.copy(intention=it))},label={Text("What am I making space for?")},modifier=Modifier.fillMaxWidth(),minLines=3)
-                            Text(ritualStatus(details))
-                            TextButton(onClick={val d=runCatching {LocalDate.parse(details.plannedDate)}.getOrDefault(LocalDate.now());DatePickerDialog(context,{_,y,m,day ->change(details.copy(plannedDate=LocalDate.of(y,m+1,day).toString()))},d.year,d.monthValue-1,d.dayOfMonth).show()}) {Text("Choose planned date")}
-                            if(details.plannedDate.isNotBlank()) TextButton(onClick={change(details.copy(plannedDate=""))}) {Text("Clear planned date")}
-                            Text("A date in your private record, without a reminder alarm.",style=MaterialTheme.typography.bodySmall)
-                        }
-                        "Gather & practise" -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(details.materials,{change(details.copy(materials=it))},label={Text("What I will gather")},modifier=Modifier.fillMaxWidth(),minLines=2)
-                            OutlinedTextField(details.steps,{change(details.copy(steps=it))},label={Text("My practice · one step per line")},modifier=Modifier.fillMaxWidth(),minLines=5)
-                        }
-                        else -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Text(if(details.completedDate.isBlank()) "Not yet marked as practised" else "Practised ${details.completedDate} · ${details.moon}")
-                            TextButton(onClick={val d=runCatching {LocalDate.parse(details.completedDate)}.getOrDefault(LocalDate.now());DatePickerDialog(context,{_,y,m,day ->val date=LocalDate.of(y,m+1,day);change(details.copy(completedDate=date.toString(),moon=moonPhaseName(date.atTime(12,0))+" · approximate"))},d.year,d.monthValue-1,d.dayOfMonth).show()}) {Text("Record practice date")}
-                            if(details.completedDate.isNotBlank()) TextButton(onClick={change(details.copy(completedDate="",moon=""))}) {Text("Clear practice date")}
-                            OutlinedTextField(details.reflection,{change(details.copy(reflection=it))},label={Text("What I noticed afterward")},modifier=Modifier.fillMaxWidth(),minLines=4)
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=20.dp).imePadding()) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("ritual-editor"),contentPadding=PaddingValues(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                    item {
+                        OutlinedTextField(page.title,{editing=page.copy(title=it).toJson().toString()},label={Text("Ritual title")},modifier=Modifier.fillMaxWidth())
+                        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {items(listOf("Intention","Gather & practise","Reflection")) {label -> FilterChip(tab==label,{tab=label},label={Text(label)})}}
+                    }
+                    item {
+                        when(tab) {
+                            "Intention" -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                OutlinedTextField(details.intention,{change(details.copy(intention=it))},label={Text("What am I making space for?")},modifier=Modifier.fillMaxWidth(),minLines=3)
+                                Text(ritualStatus(details))
+                                TextButton(onClick={val d=runCatching {LocalDate.parse(details.plannedDate)}.getOrDefault(LocalDate.now());DatePickerDialog(context,{_,y,m,day ->change(details.copy(plannedDate=LocalDate.of(y,m+1,day).toString()))},d.year,d.monthValue-1,d.dayOfMonth).show()}) {Text("Choose planned date")}
+                                if(details.plannedDate.isNotBlank()) TextButton(onClick={change(details.copy(plannedDate=""))}) {Text("Clear planned date")}
+                                Text("A date in your private record, without a reminder alarm.",style=MaterialTheme.typography.bodySmall)
+                            }
+                            "Gather & practise" -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                OutlinedTextField(details.materials,{change(details.copy(materials=it))},label={Text("What I will gather")},modifier=Modifier.fillMaxWidth(),minLines=2)
+                                OutlinedTextField(details.steps,{change(details.copy(steps=it))},label={Text("My practice · one step per line")},modifier=Modifier.fillMaxWidth(),minLines=5)
+                            }
+                            else -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                Text(if(details.completedDate.isBlank()) "Not yet marked as practised" else "Practised ${details.completedDate} · ${details.moon}")
+                                TextButton(onClick={val d=runCatching {LocalDate.parse(details.completedDate)}.getOrDefault(LocalDate.now());DatePickerDialog(context,{_,y,m,day ->val date=LocalDate.of(y,m+1,day);change(details.copy(completedDate=date.toString(),moon=moonPhaseName(date.atTime(12,0))+" · approximate"))},d.year,d.monthValue-1,d.dayOfMonth).show()}) {Text("Record practice date")}
+                                if(details.completedDate.isNotBlank()) TextButton(onClick={change(details.copy(completedDate="",moon=""))}) {Text("Clear practice date")}
+                                OutlinedTextField(details.reflection,{change(details.copy(reflection=it))},label={Text("What I noticed afterward")},modifier=Modifier.fillMaxWidth(),minLines=4)
+                            }
                         }
                     }
+                    item {
+                        if(store.journalEntries.any {it.id==page.id}) TextButton(onClick={editing=repeatRitual(page).toJson().toString()}) {Text("Begin a fresh practice from this plan")}
+                        TextButton(onClick={discard=true}) {Text("Close without saving")}
+                        Text("Saved rituals open as grimoire pages for photographs, handwriting and personal notes. Ritual details stay attached to that same page.",style=MaterialTheme.typography.bodySmall)
+                    }
                 }
-                item {
-                    Button(enabled=page.title.isNotBlank(),onClick={store.upsertJournal(page);editing=null}) {Text("Keep ritual")}
-                    if(store.journalEntries.any {it.id==page.id}) TextButton(onClick={editing=repeatRitual(page).toJson().toString()}) {Text("Begin a fresh practice from this plan")}
-                    TextButton(onClick={discard=true}) {Text("Close without saving")}
-                    Text("Saved rituals open as grimoire pages for photographs, handwriting and personal notes. Ritual details stay attached to that same page.",style=MaterialTheme.typography.bodySmall)
-                }
+                Button(
+                    enabled=page.title.isNotBlank(), onClick={store.upsertJournal(page);editing=null},
+                    modifier=Modifier.fillMaxWidth().padding(vertical=10.dp)
+                ) {Text("Keep ritual")}
             }
         }
     }

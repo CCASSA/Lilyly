@@ -18,10 +18,10 @@ class ObservationPinsJourneyTest {
         val earlier=today.minusDays(42)
         val label="My one-off words"
         var previous=emptyMap<String,String>()
-        fun show() {
+        fun show(open: Boolean = true) {
             rule.runOnUiThread {
                 val reloaded=AppStore(rule.activity)
-                rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(reloaded,today,{},openSymptoms=true) } }
+                rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(reloaded,today,{},openSymptoms=open) } }
             }
         }
         try {
@@ -47,8 +47,10 @@ class ObservationPinsJourneyTest {
                 assertEquals(earlier.toString(),reloaded.cycleLogs.single().date)
             }
             rule.activityRule.scenario.recreate()
-            show()
-            rule.onNodeWithText("Pinned").performClick()
+            show(open=false)
+            rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Browse symptoms · 0 selected"))
+            rule.onNodeWithText("Browse symptoms · 0 selected").performClick()
+            rule.onNodeWithText("Pinned").assertIsDisplayed().performClick()
             list.performScrollToNode(hasContentDescription("Unpin $label"))
             rule.onNodeWithText(label).assertIsOff()
             rule.onNodeWithContentDescription("Unpin $label").performClick()

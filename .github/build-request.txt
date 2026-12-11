@@ -1,1 +1,1 @@
-0.76 deliberate validation: pinned symptom shortcuts independent of health log selections
+0.76 deliberate revalidation: explicit bookmark re-open and persistent Ritual editor save

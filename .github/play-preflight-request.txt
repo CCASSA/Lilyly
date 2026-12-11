@@ -1,1 +1,1 @@
-Verify 0.65 production backup exclusions, bundle structure and installation of generated splits.
+Verify 0.76 production manifest privacy flags, native layout and generated emulator splits. No Play upload.
