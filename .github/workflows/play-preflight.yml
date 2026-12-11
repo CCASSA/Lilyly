@@ -8,6 +8,12 @@ permissions:
   contents: read
 jobs:
   play-install:
+    name: Production install on Android API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Exercise the lowest supported platform and the current target platform.
+        api: [26, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,6 +52,8 @@ jobs:
           root=E.parse('delivery-manifest.xml').getroot()
           ns='{http://schemas.android.com/apk/res/android}'
           assert root.get('package')=='com.lilyly.app'
+          sdk=root.find('uses-sdk')
+          assert (sdk.get(ns+'minSdkVersion'), sdk.get(ns+'targetSdkVersion'))==('26','36'), 'Update preflight matrix when supported Android bounds change'
           assert root.find('application').get(ns+'debuggable','false')=='false'
           assert root.find('application').get(ns+'allowBackup')=='false'
           app=root.find('application')
@@ -63,11 +71,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
           script: |
+            bash -euo pipefail -c 'adb shell getprop ro.build.version.sdk | tr -d "\r" | tee installed-device-api.txt | grep -Fx "${{ matrix.api }}"'
             java -jar "$BUNDLETOOL" install-apks --apks="$RUNNER_TEMP/device.apks"
             adb shell am start -W -n com.lilyly.app/com.lilyly.app.MainActivity > launch.txt
             grep -F 'Status: ok' launch.txt
@@ -77,11 +87,12 @@ jobs:
             bash docs/play/check_installed_apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Production-bundle-emulator-preflight
+          name: Production-bundle-emulator-preflight-api-${{ matrix.api }}
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             verified-bundle.sha256
             delivery-manifest.xml
+            installed-device-api.txt
             installed-splits.txt
             launch.txt
             installed-manifest.xml

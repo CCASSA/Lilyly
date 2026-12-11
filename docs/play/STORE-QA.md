@@ -18,6 +18,10 @@ The build checks are technical evidence only. Review the final bundle on a Play 
 - **First owner-controlled check:** If there is a spare Android phone or test-only profile, use [the physical test protocol](DEVICE-TEST-PROTOCOL.md) with a synthetic Cycle day and separate pregnancy notebook note. Confirm an in-place preview update retains both, then test large text/TalkBack and the single-day removal. Keep the original installation and any personal data untouched. If no spare environment is available, leave these checks unverified.
 - **Before submitting a store test build:** The publisher must confirm the Play package/track, registered upload key, public contact and live privacy policy. Keep keys, passwords and personal health records out of chat and repository. Track submission, live review and independent clinical/localization review separately. See [publishing steps](PUBLISH.md).
 
+## Android version coverage
+
+The production emulator check now plans separate results for API 26 (minimum supported) and API 36 (target). Each job verifies the installed emulator API, split installation, launch, and compiled backup exclusions. The regular app journey run used API 35 for the [0.81 preview](https://github.com/CCASSA/Lilyly/actions/runs/48806025341). This matrix does not replace full journeys on both platform versions, an ARM device test, Android transfer between real phones, or a Play-delivered install. Follow the [Android SDK compatibility guidance](https://developer.android.com/guide/topics/manifest/uses-sdk-element) if the platform bounds change.
+
 ## Samsung check with synthetic data
 
 Use the [physical-device test protocol](DEVICE-TEST-PROTOCOL.md) to record pass/fail evidence without using personal records. No physical-device pass is recorded.

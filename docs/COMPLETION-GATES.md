@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified preview baseline in this record is 0.80.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified preview baseline in this record is 0.81.
 
 ## Current gaps to close
 
@@ -70,6 +70,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 - [0.80](https://github.com/CCASSA/Lilyly/actions/runs/48799574491): reading time grouped by recorded start date and single-day Cycle removal that preserves separate pregnancy notes; 75 Android journeys.
+- [0.81](https://github.com/CCASSA/Lilyly/actions/runs/48806025341): single-symptom text export with a window and optional intensity ratings; 76 Android journeys.
 
 ## Evidence required for a finished feature
 
