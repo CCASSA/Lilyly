@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit) {
+internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false) {
     val existing = store.cycleLogs.firstOrNull { it.date == date.toString() }
     // JSON-backed saveable draft survives Activity recreation without writing until Save.
     var draft by rememberSaveable(date.toString()) { mutableStateOf((existing?.copy() ?: CycleLog(date = date.toString())).toJson().toString()) }
@@ -40,7 +40,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     var details by rememberSaveable { mutableStateOf(false) }
     var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var startExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
-    var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(openMethodChanges) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
     val initial = remember(date) { (existing?.copy() ?: log).toJson().toString() }
@@ -58,6 +58,9 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp).testTag("daily-cycle-log"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (future) item { Text("This day is still ahead. Come back to record what actually happened.") }
                 else {
+                    if (openMethodChanges) item {
+                        MethodChangePicker(log.methodChanges) { update(log.copy(methodChanges=it)) }
+                    }
                     item {
                         Text("Bleeding", style = MaterialTheme.typography.titleLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,6 +119,9 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                                 }
                             }
                         }
+                    }
+                    if (contraceptionExpanded && !openMethodChanges) item {
+                        MethodChangePicker(log.methodChanges) { update(log.copy(methodChanges=it)) }
                     }
                     item {
                         TextButton(onClick = { testsExpanded = !testsExpanded }) {

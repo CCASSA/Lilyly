@@ -21,6 +21,7 @@ fun dayThreads(cycles:List<CycleLog>,mind:List<MentalCheckIn>,sleeps:List<SleepR
         if(r.spotting)add("Spotting")
         if(r.period && r.periodStartMark != PeriodStartMark.AUTOMATIC)add(r.periodStartMark.label)
         if(r.contraceptionOnDate != CycleContraception.NOT_RECORDED)add("Contraception recorded · ${r.contraceptionOnDate.label}")
+        r.methodChanges.forEach { add(it.label) }
         if(r.wakingTemperature.isNotBlank())add("Waking temperature · "+r.wakingTemperature+" °C")
         addAll(r.recordedHomeTests())
         if(r.selections.isNotEmpty())add(r.selections.sorted().joinToString(" · "))

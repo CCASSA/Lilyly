@@ -66,6 +66,8 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var history by rememberSaveable { mutableStateOf(false) }
+    var methodTimeline by rememberSaveable { mutableStateOf(false) }
+    var editMethod by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(monthText)
     val selected = LocalDate.parse(selectedText)
     val prefs = store.cyclePreferences
@@ -80,6 +82,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
                 IconButton(onClick = { settings = true }) { Icon(Icons.Default.Settings, "Cycle settings") }
             }
             TextButton(onClick={history=true}) {Text("Cycle history")}
+            TextButton(onClick={methodTimeline=true}) {Text("Contraception timeline")}
             CycleWheel(today, pattern, prefs) { selectedText = today.toString(); editing = true }
             if (prefs.mode == "Pregnancy") {
                 val savedDueDate = prefs.visibleDueDate()
@@ -154,7 +157,10 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
         if(prefs.mode=="Trying to conceive" || store.cycleLogs.any {it.wakingTemperature.isNotBlank()}) item {TemperatureChart(store.cycleLogs,today)}
         item { Spacer(Modifier.height(20.dp)) }
     }
-    if (editing) DailyLogSheet(store, selected, onClose = { editing = false })
+    if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false },openMethodChanges=editMethod)
+    if(methodTimeline) ContraceptionTimelineSheet(store.cycleLogs,today,onEdit={day ->
+        selectedText=day.toString();monthText=YearMonth.from(day).toString();methodTimeline=false;editMethod=true;editing=true
+    },onClose={methodTimeline=false})
     if(history) CycleHistorySheet(store.cycleLogs.toList(),today,onEdit={day ->
         selectedText=day.toString();monthText=YearMonth.from(day).toString();history=false;editing=true
     },onClose={history=false})
