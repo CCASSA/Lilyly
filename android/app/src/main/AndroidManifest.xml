@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/lilyly_data_extraction_rules"
+        android:fullBackupContent="@xml/lilyly_legacy_backup_rules"
         android:icon="@mipmap/lilyly_icon"
         android:roundIcon="@mipmap/lilyly_icon"
         android:label="${appLabel}"

@@ -48,6 +48,9 @@ jobs:
           assert root.get('package')=='com.lilyly.app'
           assert root.find('application').get(ns+'debuggable','false')=='false'
           assert root.find('application').get(ns+'allowBackup')=='false'
+          app=root.find('application')
+          assert app.get(ns+'dataExtractionRules','').startswith('@'), 'Missing Android 12+ backup/transfer exclusions'
+          assert app.get(ns+'fullBackupContent','').startswith('@'), 'Missing older Android backup exclusions'
           assert 'android.permission.INTERNET' not in {p.get(ns+'name') for p in root.findall('uses-permission')}
           PY
           keytool -genkeypair -keystore "$RUNNER_TEMP/device-test.p12" -storepass android -keypass android -alias testonly -keyalg RSA -validity 2 -dname "CN=Temporary device verification"
