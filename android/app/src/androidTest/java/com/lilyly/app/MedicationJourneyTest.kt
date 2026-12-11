@@ -112,6 +112,36 @@ class MedicationJourneyTest {
             assertEquals("Keep my notes",loaded.medicationLogs.single { it.medicationId == med.id && it.scheduledFor == at }.notes)
         }
     }
+    @Test fun userSetIntervalShowsOnlyItsDatesAndKeepsPriorHistory() {
+        val today = LocalDate.now()
+        val med = Medication(id="interval-fixture",name="Interval fixture",time="05:26,11:39",scheduleStart=today.minusDays(3).toString())
+        val prior = MedicationLog(medicationId=med.id,scheduledFor=today.atTime(5,26).toString(),status="Taken",notes="Keep this entry")
+        rule.runOnUiThread {
+            val store = AppStore(rule.activity)
+            store.addMedication(med)
+            store.addMedicationLog(prior)
+            rule.activity.setContent { LilylyTheme(true) { MedicationTab(store) } }
+        }
+        val cabinet = rule.onNodeWithTag("medication-cabinet")
+        cabinet.performScrollToNode(hasText("Interval fixture"))
+        rule.onNodeWithTag("edit-medication-interval-fixture").performClick()
+        rule.onNodeWithText("Every few days").performScrollTo().performClick()
+        rule.onNodeWithText("Save medication").assertIsNotEnabled()
+        val interval = rule.onNodeWithText("Number of days between repeats")
+        interval.performScrollTo().performTextInput("2")
+        interval.performImeAction()
+        rule.onNodeWithText("Save medication").assertIsEnabled().performClick()
+        cabinet.performScrollToNode(hasText("05:26 · Taken"))
+        rule.onNodeWithText("05:26 · Taken").assertIsDisplayed()
+        rule.onNodeWithText("11:39 · Not recorded").assertDoesNotExist()
+        rule.runOnIdle {
+            val store = AppStore(rule.activity)
+            val saved = store.medications.single { it.id == med.id }
+            assertEquals("2",saved.repeatIntervalDays)
+            assertEquals(med.scheduleStart,saved.scheduleStart)
+            assertEquals(prior,store.medicationLogs.single { it.medicationId == med.id })
+        }
+    }
     @Test fun reminderPostsPrivateGenericNotificationWithoutLoggingADose() {
         val context=rule.activity
         val automation=InstrumentationRegistry.getInstrumentation().uiAutomation

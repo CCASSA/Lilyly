@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.75.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.76.
 
 ## Current gaps to close
 
@@ -10,7 +10,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | --- | --- | --- |
 | Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, a dated method-change timeline, user-entered due dates, a private pregnancy notebook with day-specific symptom shortcuts, phase comparisons and searchable reproductive observations across life stages with optional individual intensity ratings, a date-filtered history and pinned shortcuts | Further pregnancy/TTC accessibility, [independent clinical and localization review](review/REPRODUCTIVE-REVIEW.md), and separate review of how historical context can qualify predictions |
 | Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, connected goals, and appointment date/time with optional private-title calendar drafts | Richer practice management, optional local appointment reminders, deeper longitudinal review and reviewed educational content |
-| Medication | Scheduled/PRN records, weekday schedules with optional start/end dates, private reminders, dated manual count and refill history | Non-weekly repeating schedules, inventory depth, medication correlations and physical-device reminder reliability |
+| Medication | Scheduled/PRN records, weekday and fixed-day-interval schedules with chosen dates, private reminders, dated manual count and refill history | More complex schedule changes, inventory depth, medication correlations and physical-device reminder reliability |
 | Creative journal | Notebooks, covers, templates, movable elements and layer controls, photos, ink, context and legacy music cards, reading-copy PDFs, single-canvas PNG and selected multi-page scrapbook PDF export | Richer decorations and composition tools, large-canvas performance and further handwriting/stylus polish |
 | Tarot and witchcraft | Visual deck, up to twelve personal positions, freeform tabletop layouts, reading history, journal links, ritual records, a personal correspondences book with searchable notes and topic starters | Richer original/licensed card art, expanded reviewed reference entries and context linking |
 | Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, daily threads, basic EPUB emphasis and exact-word highlighting | Richer EPUB layout, larger-library/performance checks and reading insights |
@@ -62,6 +62,8 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.74](https://github.com/CCASSA/Lilyly/actions/runs/48775493367): optional intensity for individual Cycle observations; 69 Android journeys.
 
 - [0.75](https://github.com/CCASSA/Lilyly/actions/runs/48778334616): searchable logged symptom dates and intensity with 30/90/all-date filters; 70 Android journeys.
+
+- [0.76](https://github.com/CCASSA/Lilyly/actions/runs/48785983420): pins for Cycle and Sanctuary, kept separate from symptom records; 71 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.time.LocalTime
 
@@ -35,9 +36,27 @@ internal data class MedicationDateRange(val start: LocalDate?, val end: LocalDat
     }
 }
 
-internal fun medicationTimesOn(med: Medication, date: LocalDate): List<LocalTime> =
-    if (MedicationDateRange.from(med)?.contains(date) == true && date.dayOfWeek.value in med.scheduleDays)
-        medicationTimes(med.time) else emptyList()
+internal fun medicationInterval(value: String?): Long? =
+    value?.takeIf { it.all(Char::isDigit) }?.toLongOrNull()?.takeIf { it in 2L..365L }
+
+internal fun medicationScheduleIsValid(med: Medication): Boolean {
+    val range = MedicationDateRange.from(med) ?: return false
+    return if (med.repeatIntervalDays == null)
+        medicationTimes(med.time).isNotEmpty() && med.scheduleDays.any { it in allMedicationDays }
+    else validMedicationTimes(med.time) && range.start != null && medicationInterval(med.repeatIntervalDays) != null
+}
+
+internal fun medicationTimesOn(med: Medication, date: LocalDate): List<LocalTime> {
+    val range = MedicationDateRange.from(med) ?: return emptyList()
+    if (date !in range || !medicationScheduleIsValid(med)) return emptyList()
+    val scheduled = if (med.repeatIntervalDays == null) date.dayOfWeek.value in med.scheduleDays
+        else ChronoUnit.DAYS.between(checkNotNull(range.start), date) % checkNotNull(medicationInterval(med.repeatIntervalDays)) == 0L
+    return if (scheduled) medicationTimes(med.time) else emptyList()
+}
+
+internal fun medicationRecurrenceLabel(med: Medication): String =
+    if (med.repeatIntervalDays == null) medicationDaysLabel(med.scheduleDays)
+    else medicationInterval(med.repeatIntervalDays)?.let { "Every $it days" } ?: "Interval not set"
 
 internal fun medicationDaysLabel(days: Set<Int>): String = when {
     days == allMedicationDays -> "Every day"
@@ -50,13 +69,20 @@ fun nextMedicationReminder(medications: List<Medication>, logs: List<MedicationL
     val recorded = logs.groupBy { it.medicationId }.mapValues { (_, rows) -> rows.map { it.scheduledFor }.toSet() }
     return medications.asSequence().filter { it.active && it.reminders && !it.asNeeded }.flatMap { med ->
         val range = MedicationDateRange.from(med) ?: return@flatMap emptySequence()
+        if (!medicationScheduleIsValid(med)) return@flatMap emptySequence()
         val handled = recorded[med.id].orEmpty()
         val anchor = maxOf(now.toLocalDate(), range.start ?: now.toLocalDate())
         val times = medicationTimes(med.time)
-        med.scheduleDays.asSequence().filter { it in allMedicationDays }.flatMap { weekday ->
-            val firstDay = anchor.plusDays(((weekday - anchor.dayOfWeek.value + 7) % 7).toLong())
+        val interval = medicationInterval(med.repeatIntervalDays)
+        val starts = if (interval != null) {
+            val offset = ChronoUnit.DAYS.between(checkNotNull(range.start), anchor)
+            sequenceOf(anchor.plusDays((interval - offset % interval) % interval) to interval)
+        } else med.scheduleDays.asSequence().filter { it in allMedicationDays }.map { weekday ->
+            anchor.plusDays(((weekday - anchor.dayOfWeek.value + 7) % 7).toLong()) to 7L
+        }
+        starts.flatMap { (firstDay, intervalDays) ->
             times.asSequence().mapNotNull { time ->
-                generateSequence(firstDay.atTime(time)) { it.plusWeeks(1) }
+                generateSequence(firstDay.atTime(time)) { it.plusDays(intervalDays) }
                     .takeWhile { it.toLocalDate() in range }
                     .firstOrNull { it.isAfter(now) && it.toString() !in handled }
             }

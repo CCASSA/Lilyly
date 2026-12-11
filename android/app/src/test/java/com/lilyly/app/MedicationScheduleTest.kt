@@ -59,6 +59,31 @@ class MedicationScheduleTest {
         assertNull(nextMedicationReminder(listOf(after.copy(scheduleStart="2026-02-31")),emptyList(),now))
         assertNull(nextMedicationReminder(listOf(after.copy(scheduleEnd="2026-11-02")),emptyList(),now))
     }
+    @Test fun intervalUsesTheChosenFirstDateAndStopsAtTheEndDate() {
+        val med = Medication(id="interval",time="08:00,20:00",reminders=true,
+            scheduleStart="2026-10-03",scheduleEnd="2026-10-11",repeatIntervalDays="4",scheduleDays=setOf(1))
+        val last=LocalDateTime.parse("2026-10-11T08:00")
+        val today=now.withHour(20)
+        assertEquals(today,nextMedicationReminder(listOf(med),emptyList(),now))
+        val handled=MedicationLog(medicationId=med.id,scheduledFor=today.toString(),status="Skipped")
+        assertEquals(last,nextMedicationReminder(listOf(med),listOf(handled),now))
+        assertEquals(2,medicationTimesOn(med,last.toLocalDate()).size)
+        assertTrue(medicationTimesOn(med,last.toLocalDate().plusDays(1)).isEmpty())
+        assertTrue(medicationTimesOn(med,LocalDate.parse("2026-10-04")).isEmpty())
+        assertFalse(pendingMedicationReminder(listOf(med),emptyList(),last,last.toLocalDate().plusDays(1)))
+        assertNull(nextMedicationReminder(listOf(med),emptyList(),last.withHour(20)))
+        assertEquals(med,Medication.fromJson(med.toJson()))
+    }
+
+    @Test fun malformedIntervalNeverFallsBackToWeekdays() {
+        val base=Medication(time="08:00",reminders=true,scheduleStart="2026-11-02",repeatIntervalDays="21")
+        assertEquals(LocalDateTime.parse("2026-11-02T08:00"),nextMedicationReminder(listOf(base),emptyList(),now))
+        for (broken in listOf(base.copy(scheduleStart=""),base.copy(repeatIntervalDays=""),base.copy(repeatIntervalDays="0"),
+            base.copy(repeatIntervalDays="366"),base.copy(repeatIntervalDays="bad"))) {
+            assertFalse(medicationScheduleIsValid(broken))
+            assertNull(nextMedicationReminder(listOf(broken),emptyList(),now))
+        }
+    }
     @Test fun archivedPrnAndDisabledNeverSchedule() {
         val base=Medication(reminders=true)
         assertNull(nextMedicationReminder(listOf(base.copy(active=false),base.copy(asNeeded=true),base.copy(reminders=false)),emptyList(),now))

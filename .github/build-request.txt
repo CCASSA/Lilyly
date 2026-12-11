@@ -1,1 +1,1 @@
-0.76 deliberate revalidation: dismiss the modal keyboard with the temperature field’s Done action
+0.77 deliberate validation: user-entered fixed-day medication intervals without rewriting records

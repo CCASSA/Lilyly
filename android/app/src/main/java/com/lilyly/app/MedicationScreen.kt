@@ -14,13 +14,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -76,8 +82,9 @@ fun MedicationTab(store:AppStore) {
                         if (scheduled.isEmpty()) Text(
                             when {
                                 MedicationDateRange.from(med) == null -> "Edit to correct the schedule dates."
-                                med.scheduleDays.isEmpty() || medicationTimes(med.time).isEmpty() -> "Edit to add valid schedule days and times."
+                                !medicationScheduleIsValid(med) -> "Edit to add valid schedule dates and times."
                                 MedicationDateRange.from(med)?.contains(selectedDay) == false -> "Outside the saved schedule dates."
+                                med.repeatIntervalDays != null -> "No scheduled time on this date."
                                 else -> "No schedule recorded for this weekday."
                             },
                             style = MaterialTheme.typography.bodySmall
@@ -105,7 +112,7 @@ fun MedicationTab(store:AppStore) {
                             Text("Schedule dates · $window", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    if(med.reminders && med.active && !med.asNeeded) Text("Approximate reminders · ${medicationDaysLabel(med.scheduleDays)}",style=MaterialTheme.typography.bodySmall)
+                    if(med.reminders && med.active && !med.asNeeded) Text("Approximate reminders · ${medicationRecurrenceLabel(med)}",style=MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
                 }
             }
@@ -144,8 +151,26 @@ fun MedicationTab(store:AppStore) {
             OutlinedTextField(med.dose,{change(med.copy(dose=it))},label={Text("Prescribed dose · your words")})
             Row {Checkbox(med.asNeeded,{change(med.copy(asNeeded=it))});Text("As needed (PRN)")}
             if(!med.asNeeded) {
-                TextButton(onClick = { showDays = !showDays }) { Text("Schedule days · ${medicationDaysLabel(med.scheduleDays)}") }
-                if (showDays) {
+                FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilterChip(med.repeatIntervalDays == null, { change(med.copy(repeatIntervalDays = null)) }, label={Text("Weekdays")})
+                    FilterChip(med.repeatIntervalDays != null, {
+                        if (med.repeatIntervalDays == null) change(med.copy(repeatIntervalDays = ""))
+                    }, label={Text("Every few days")})
+                }
+                if (med.repeatIntervalDays == null) {
+                    TextButton(onClick = { showDays = !showDays }) { Text("Schedule days · ${medicationDaysLabel(med.scheduleDays)}") }
+                } else {
+                    val focus = LocalFocusManager.current
+                    val keyboard = LocalSoftwareKeyboardController.current
+                    OutlinedTextField(med.repeatIntervalDays,
+                        { value -> if (value.all(Char::isDigit)) change(med.copy(repeatIntervalDays = value.take(3))) },
+                        label={Text("Number of days between repeats")},
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number,imeAction=ImeAction.Done),
+                        keyboardActions=KeyboardActions(onDone={keyboard?.hide();focus.clearFocus()}),
+                        singleLine=true, isError=medicationInterval(med.repeatIntervalDays) == null,
+                        supportingText={Text("Enter the schedule you were given (2–365 days). Repeats start on the date you choose.")})
+                }
+                if (showDays && med.repeatIntervalDays == null) {
                     Text("Use the days you were given, not a schedule suggested by Lilyly.", style = MaterialTheme.typography.bodySmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DayOfWeek.values().forEach { weekday ->
@@ -159,8 +184,12 @@ fun MedicationTab(store:AppStore) {
                     if (med.scheduleDays.isEmpty()) Text("Select at least one weekday.", color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(med.time,{change(med.copy(time=it))},label={Text("Times on scheduled days · 08:00, 20:00")},isError=!validMedicationTimes(med.time))
-                Text("Optional schedule dates", style = MaterialTheme.typography.labelLarge)
+                Text(if (med.repeatIntervalDays == null) "Optional schedule dates" else "Schedule dates · start required", style = MaterialTheme.typography.labelLarge)
                 Text("Dates include the first and last day. Changing them keeps your existing logs.", style = MaterialTheme.typography.bodySmall)
+                if (med.repeatIntervalDays != null && med.scheduleStart.isEmpty()) Text(
+                    "Choose the first scheduled date to use an interval.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
+                )
                 MedicationScheduleDateField("Start date", med.scheduleStart) { change(med.copy(scheduleStart = it)) }
                 MedicationScheduleDateField("End date", med.scheduleEnd) { change(med.copy(scheduleEnd = it)) }
                 if (MedicationDateRange.from(med) == null) Text(
@@ -174,7 +203,7 @@ fun MedicationTab(store:AppStore) {
             Text("Update the count after taking or refilling. Lilyly does not infer quantities from your prescribed dose.",style=MaterialTheme.typography.bodySmall)
             OutlinedTextField(med.reason,{change(med.copy(reason=it))},label={Text("Notes")})
             Row {Checkbox(med.active,{change(med.copy(active=it))});Text("Active · uncheck to archive")}
-        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time) && MedicationDateRange.from(med) != null)) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={
+        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (validMedicationTimes(med.time) && medicationScheduleIsValid(med))) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={
             val next=count.toIntOrNull() ?: -1
             val saved=med.copy(name=med.name.trim(),refillAt=threshold.toInt())
             store.addMedication(if(next==med.remaining) saved else recordStock(saved,next,if(next<0) StockUpdate.CLEARED else StockUpdate.COUNT))
