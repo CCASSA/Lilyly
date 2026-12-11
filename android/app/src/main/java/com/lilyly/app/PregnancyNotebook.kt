@@ -27,7 +27,7 @@ data class PregnancyDayNote(val observations: String = "", val questions: String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PregnancyNotebook(store: AppStore, today: LocalDate, onClose: () -> Unit) {
+internal fun PregnancyNotebook(store: AppStore, today: LocalDate, onSymptoms: () -> Unit, onClose: () -> Unit) {
     val context=LocalContext.current
     var editingDay by rememberSaveable {mutableStateOf<String?>(null)}
     val dated=store.cycleLogs.filter {it.pregnancyNote.hasText()}.sortedByDescending {it.date}
@@ -40,6 +40,9 @@ internal fun PregnancyNotebook(store: AppStore, today: LocalDate, onClose: () ->
             Text("Private dated notes in your Lilyly records. Nothing is sent to a calendar or a care team.",style=MaterialTheme.typography.bodySmall)
             if(store.cyclePreferences.mode=="Pregnancy") {
                 store.cyclePreferences.visibleDueDate()?.let {Text("Due date you saved · $it",style=MaterialTheme.typography.labelLarge)}
+            }
+            if(store.cyclePreferences.mode=="Pregnancy") {
+                TextButton(onClick=onSymptoms) {Text("Log pregnancy symptoms")}
             }
             TextButton(onClick={editingDay=today.toString()}) {Text("Write for today")}
             TextButton(onClick={

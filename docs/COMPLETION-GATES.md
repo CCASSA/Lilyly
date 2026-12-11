@@ -2,13 +2,13 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.52.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.55.
 
 ## Current gaps to close
 
 | Area | Existing foundation | Work still needed before calling the dream complete |
 | --- | --- | --- |
-| Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, a dated method-change timeline, an optional user-entered due date, and phase comparisons | Richer pregnancy/TTC experiences, better estimate uncertainty handling and separate review of how documented context can qualify estimates |
+| Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, a dated method-change timeline, an optional user-entered due date, and phase comparisons | Further pregnancy/TTC accessibility and reviewed guidance, better estimate uncertainty handling and separate review of how documented context can qualify estimates |
 | Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, connected goals, and appointment date/time with optional private-title calendar drafts | Richer practice management, optional local appointment reminders, deeper longitudinal review and reviewed educational content |
 | Medication | Scheduled/PRN records, weekday schedules, private reminders, dated manual count and refill history | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
 | Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, selectable reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
@@ -37,6 +37,8 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.50](https://github.com/CCASSA/Lilyly/actions/runs/48713751785): saved EPUB font, size and spacing, plus PDF zoom controls; 49 Android journeys.
 - [0.51](https://github.com/CCASSA/Lilyly/actions/runs/48715031907): dated manual medication counts and refills, without rewriting dose history.
 - [0.52](https://github.com/CCASSA/Lilyly/actions/runs/48716409576): sealed pending PDF selections and app cache cleanup; 51 Android journeys.
+- [0.54](https://github.com/CCASSA/Lilyly/actions/runs/48719511393): private pregnancy notebook and reachable therapy reflection controls; 52 Android journeys.
+- [0.55](https://github.com/CCASSA/Lilyly/actions/runs/48721812894): monthly waking-temperature and home-test history.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

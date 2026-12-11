@@ -66,6 +66,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var fertilityRecords by rememberSaveable {mutableStateOf(false)}
+    var openPregnancySymptoms by rememberSaveable {mutableStateOf(false)}
     var pregnancyNotebook by rememberSaveable {mutableStateOf(false)}
     var history by rememberSaveable { mutableStateOf(false) }
     var methodTimeline by rememberSaveable { mutableStateOf(false) }
@@ -168,8 +169,12 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     if(fertilityRecords) FertilityRecordsSheet(store.cycleLogs,today,month,onEdit={date ->
         selectedText=date.toString();monthText=YearMonth.from(date).toString();fertilityRecords=false;editing=true
     },onClose={fertilityRecords=false})
-    if(pregnancyNotebook) PregnancyNotebook(store,today,onClose={pregnancyNotebook=false})
-    if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false },openMethodChanges=editMethod)
+    if(pregnancyNotebook) PregnancyNotebook(store,today,onSymptoms={
+        selectedText=today.toString();monthText=YearMonth.from(today).toString()
+        pregnancyNotebook=false;openPregnancySymptoms=true;editing=true
+    },onClose={pregnancyNotebook=false})
+    if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false;openPregnancySymptoms=false },
+        openMethodChanges=editMethod,openSymptoms=openPregnancySymptoms)
     if(methodTimeline) ContraceptionTimelineSheet(store.cycleLogs,today,onEdit={day ->
         selectedText=day.toString();monthText=YearMonth.from(day).toString();methodTimeline=false;editMethod=true;editing=true
     },onClose={methodTimeline=false})

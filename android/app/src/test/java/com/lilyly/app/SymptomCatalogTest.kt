@@ -40,4 +40,27 @@ class SymptomCatalogTest {
         val choices = mindTrackingGroups.filter { it.id in setOf("mdd", "gad", "trauma") }.flatMap { it.choices }.filter { it == "Irritable" }.toSet()
         assertEquals(setOf("Irritable"), choices)
     }
+
+    @Test fun distinctLifeStagesAndSearchAliasesPreserveCanonicalLabels() {
+        fun lookup(query: String)=matchingTrackingGroups(cycleTrackingGroups,query).flatMap {it.choices}.toSet()
+        assertTrue("Excess saliva" in lookup("ptyalism"))
+        assertTrue("Vulval itching" in lookup("vulvar itching"))
+        assertTrue("Diarrhea" in lookup("diarrhoea"))
+        assertTrue("Hot flushes" in lookup("hot flashes"))
+        assertTrue("Caesarean scar pain" in lookup("C-section"))
+        assertTrue("Baby moving less than usual" in lookup("reduced fetal movement"))
+        assertTrue("Itchy palms or soles" in lookup("cholestasis"))
+        assertTrue("Haemorrhoids" in lookup("hemorrhoids"))
+        assertTrue("Bleeding after menopause" in lookup("postmenopausal bleeding"))
+        assertTrue(reproductiveTrackingGroups.size>=25)
+    }
+
+    @Test fun selectedWarningShowsCareNotDiagnosisAndRoutineObservationsAreNotAlarms() {
+        assertTrue(reproductiveCareMessages(setOf("Excess saliva","Tingling fingers at night"),true).isEmpty())
+        assertTrue(reproductiveCareMessages(setOf("Baby moving less than usual"),false).single().contains("Don’t wait"))
+        assertTrue(reproductiveCareMessages(setOf("Bleeding after menopause"),false).single().contains("even if it happens only once"))
+        assertTrue(reproductiveCareMessages(setOf("Spotting"),true).single().contains("even without a positive test"))
+        assertTrue(reproductiveCareMessages(setOf("Spotting"),false).isEmpty())
+        assertTrue(reproductiveCareMessages(setOf("New confusion after birth"),false).single().contains("urgent medical help"))
+    }
 }

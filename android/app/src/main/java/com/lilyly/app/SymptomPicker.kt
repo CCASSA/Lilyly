@@ -30,7 +30,8 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 internal fun SymptomPicker(
     title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
-    onChange: (Set<String>) -> Unit, onClose: () -> Unit
+    onChange: (Set<String>) -> Unit, onClose: () -> Unit,
+    showReproductiveCare: Boolean = false, pregnancyContext: Boolean = false
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
@@ -77,8 +78,14 @@ internal fun SymptomPicker(
                     }, label = { Text("Selected (${selected.size})") })
                 }
                 LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if(showReproductiveCare && reproductiveCareMessages(selected,pregnancyContext).isNotEmpty()) item("reproductive-care") {
+                        ReproductiveCareNote(selected,pregnancyContext)
+                    }
+                    if(showReproductiveCare && activeQuery.isEmpty() && !onlySelected) item("reproductive-intro") {
+                        Text("Any group is available whether or not you bleed, are pregnant, have a uterus, or have a diagnosis. Search or add your own words.",style=MaterialTheme.typography.bodySmall)
+                    }
                     if (onlySelected) {
-                        val values = selected.filter { it.contains(query.trim(), true) }.sorted()
+                        val values = selected.filter { matchesObservation(it,query) }.sorted()
                         if (values.isEmpty()) item { Text(if (selected.isEmpty()) "Nothing selected yet. Open a group or search to begin." else "No selected observations match this search.") }
                         items(values, key = { "selected:$it" }) { value -> SymptomCheckRow(value, true) { toggle(value) } }
                     } else {

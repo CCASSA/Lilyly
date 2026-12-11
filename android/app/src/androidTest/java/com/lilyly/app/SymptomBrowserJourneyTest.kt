@@ -108,6 +108,48 @@ class SymptomBrowserJourneyTest {
             assertEquals(setOf("My earlier label", "Pain passing stool"), saved.selections)
         }
     }
+
+    @Test fun pregnancyShortcutUsesSharedChecklistAndKeepsEarlierObservations() {
+        val day=LocalDate.now()
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("cycle" to secure.get("cycle","[]"),"settings" to secure.get("settings","{}"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store=AppStore(rule.activity)
+                store.updateCyclePreferences(CyclePreferences(mode="Pregnancy"))
+                store.upsertCycle(CycleLog(date=day.toString(),notes="Earlier day notes",selections=setOf("My own previous words")))
+                rule.activity.setContent {LilylyTheme(true) {CycleScreen(store)}}
+            }
+            rule.onNodeWithTag("cycle-screen").performScrollToNode(hasText("Open pregnancy notebook"))
+            rule.onNodeWithText("Open pregnancy notebook").performClick()
+            rule.onNodeWithText("Log pregnancy symptoms").performClick()
+            val search=rule.onNodeWithText("Search symptoms or groups")
+            val browser=rule.onNodeWithTag("symptom-browser")
+            search.performTextInput("ptyalism")
+            search.performImeAction()
+            browser.performScrollToNode(hasText("Excess saliva"))
+            rule.onAllNodesWithText("Excess saliva").onFirst().performClick()
+            search.performTextReplacement("reduced fetal movement")
+            search.performImeAction()
+            browser.performScrollToNode(hasText("Baby moving less than usual"))
+            rule.onAllNodesWithText("Baby moving less than usual").onFirst().performClick()
+            browser.performScrollToIndex(0)
+            rule.onNodeWithText("contact your maternity team",substring=true).assertExists()
+            rule.onNodeWithText("Done · 3 selected").performClick()
+            rule.onNodeWithText("Save this day").performClick()
+            rule.runOnUiThread {
+                val reloaded=AppStore(rule.activity)
+                val log=reloaded.cycleLogs.single()
+                assertEquals("Earlier day notes",log.notes)
+                assertEquals(setOf("My own previous words","Excess saliva","Baby moving less than usual"),log.selections)
+                assertEquals("Pregnancy",reloaded.cyclePreferences.mode)
+            }
+        } finally {
+            rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}
+        }
+    }
     private fun screenshot(name: String) {
         rule.waitForIdle()
         val image = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())

@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false) {
+internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false, openSymptoms: Boolean = false) {
     val existing = store.cycleLogs.firstOrNull { it.date == date.toString() }
     // JSON-backed saveable draft survives Activity recreation without writing until Save.
     var draft by rememberSaveable(date.toString()) { mutableStateOf((existing?.copy() ?: CycleLog(date = date.toString())).toJson().toString()) }
@@ -36,7 +36,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     var temperature by rememberSaveable(date.toString()) { mutableStateOf(existing?.wakingTemperature.orEmpty()) }
     val validTemperature=temperature.isBlank() || validWakingTemperature(temperature)
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
-    var browseSymptoms by rememberSaveable { mutableStateOf(false) }
+    var browseSymptoms by rememberSaveable(date.toString()) { mutableStateOf(openSymptoms) }
     var details by rememberSaveable { mutableStateOf(false) }
     var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var startExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
@@ -96,8 +96,9 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                             }
                         }
                         OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${log.selections.size} selected") }
-                        Text("Pain, endometriosis, PCOS, PMS / PMDD, digestion, sleep and more.", style = MaterialTheme.typography.bodySmall)
+                        Text("Periods, pregnancy, after birth, menopause, pelvic health and more.", style = MaterialTheme.typography.bodySmall)
                         ObservationCareNote(log.selections)
+                        ReproductiveCareNote(log.selections,store.cyclePreferences.mode=="Pregnancy")
                     }
 
                     item {
@@ -181,9 +182,12 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             if (!future) Button(enabled=validTemperature,onClick = { saveDay() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) { Text("Save this day") }
         }
     }
-    if (browseSymptoms) SymptomPicker("Cycle symptoms", cycleTrackingGroups, log.selections,
+    if (browseSymptoms && !future) SymptomPicker("Cycle symptoms",
+        if(openSymptoms || store.cyclePreferences.mode=="Pregnancy") cycleTrackingGroups.sortedBy { when(it.id) {"preg-early" -> 0; "preg-digestion" -> 1; "preg-body" -> 2; "preg-warning" -> 3; else -> if(it.id.startsWith("preg-")) 4 else 5} } else cycleTrackingGroups,
+        log.selections,
         previous = store.cycleLogs.flatMap { it.selections }.toSet(),
-        onChange = { update(log.copy(selections = it)) }, onClose = { browseSymptoms = false })
+        onChange = { update(log.copy(selections = it)) }, onClose = { browseSymptoms = false },
+        showReproductiveCare = true, pregnancyContext = store.cyclePreferences.mode=="Pregnancy")
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
 }
 

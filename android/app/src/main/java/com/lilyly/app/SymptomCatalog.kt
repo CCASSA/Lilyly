@@ -48,7 +48,7 @@ internal val cycleTrackingGroups = listOf(
         "Iron|Magnesium|Folic acid|Vitamin D|Calcium"),
     group("other", "Other body observations", "These are not specific to a period or endometriosis. Keep other possible causes in mind.",
         "Sciatic pain|Dizziness|Feeling faint|Sweating|Chills|Tingling|Muscle tension")
-)
+) + reproductiveTrackingGroups
 
 internal val mindTrackingGroups = listOf(
     group("feelings", "Everyday feelings", "There is room for more than one feeling.",
@@ -91,13 +91,15 @@ internal val mindTrackingGroups = listOf(
 )
 
 internal fun matchingTrackingGroups(groups: List<TrackingGroup>, query: String): List<TrackingGroup> {
-    val q = query.trim()
-    if (q.isEmpty()) return groups
+    val q = observationSearchKey(query)
+    if(q.isEmpty()) return groups
     return groups.mapNotNull { group ->
-        if (Regex("\\b" + Regex.escape(q), RegexOption.IGNORE_CASE).containsMatchIn(group.title)) group
-        else group.choices.filter { it.contains(q, true) }.takeIf { it.isNotEmpty() }?.let { group.copy(choices = it) }
+        val title=observationSearchKey(group.title)
+        if(title.startsWith(q) || title.contains(" $q")) group
+        else group.choices.filter { matchesObservation(it,q) }.takeIf { it.isNotEmpty() }?.let {group.copy(choices=it)}
     }
 }
+
 internal val conditionNames = listOf("Autism", "ADHD", "OCD", "Major depressive disorder (MDD)",
     "Borderline personality disorder (BPD)", "Generalised anxiety disorder (GAD)", "PTSD", "Complex PTSD (C-PTSD)",
     "Panic disorder", "Social anxiety disorder", "Bipolar I disorder", "Bipolar II disorder", "Cyclothymia",

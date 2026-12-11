@@ -1,1 +1,1 @@
-0.55 deliberate validation: browse dated wake readings and user-entered tests without inferring missing results
+0.56 deliberate validation: research-grounded inclusive reproductive symptom catalog and pregnancy logging shortcut
