@@ -34,12 +34,19 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     // JSON-backed saveable draft survives Activity recreation without writing until Save.
     var draft by rememberSaveable(date.toString()) { mutableStateOf((existing?.copy() ?: CycleLog(date = date.toString())).toJson().toString()) }
     val log = remember(draft) { CycleLog.fromJson(JSONObject(draft)) }
+    val intensityNames = remember(log.selections, language) {
+        val selectedNames = log.selections.associateWith(language::label)
+        val counts = selectedNames.values.groupingBy { it }.eachCount()
+        selectedNames.mapValues { (label, visible) -> if ((counts[visible] ?: 0) > 1 && visible != label) "$visible ($label)" else visible }
+    }
     fun update(value: CycleLog) { draft = value.toJson().toString() }
     var temperature by rememberSaveable(date.toString()) { mutableStateOf(existing?.wakingTemperature.orEmpty()) }
     val validTemperature=temperature.isBlank() || validWakingTemperature(temperature)
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
     var browseSymptoms by rememberSaveable(date.toString()) { mutableStateOf(openSymptoms) }
     var details by rememberSaveable { mutableStateOf(false) }
+    var showIntensity by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var expandedIntensity by rememberSaveable(date.toString()) { mutableStateOf<String?>(null) }
     val testsFirst = fertilityFocus != null && fertilityFocus != FertilityRecordFilter.TEMPERATURE
     val temperatureFirst = fertilityFocus != null && fertilityFocus != FertilityRecordFilter.TESTS
     var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(testsFirst) }
@@ -112,6 +119,40 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         if(!browseSymptoms) ReproductiveCareNote(log.selections,store.cyclePreferences.mode=="Pregnancy")
                     }
 
+                    if (log.selections.isNotEmpty()) {
+                        item("observation-intensity-heading") {
+                            TextButton(
+                                onClick = { showIntensity = !showIntensity },
+                                modifier = Modifier.semantics { stateDescription = if (showIntensity) "Expanded" else "Collapsed" }
+                            ) { Text("Rate symptom intensity (optional)") }
+                            if (showIntensity) Text(
+                                "Choose how strong a selected observation felt. Leave any unrated; your ratings don’t change care messages or predictions.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (showIntensity) items(log.selections.sortedBy(language::label), key = { "observation-intensity:$it" }) { canonical ->
+                            val label = intensityNames.getValue(canonical)
+                            val intensity = log.observationIntensity[canonical]
+                            val expanded = expandedIntensity == canonical
+                            Column {
+                                TextButton(
+                                    onClick = { expandedIntensity = if (expanded) null else canonical },
+                                    modifier = Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                                ) { Text("$label · ${intensity?.label ?: "Not rated"}") }
+                                if (expanded) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    (listOf(null) + ObservationIntensity.entries).forEach { choice ->
+                                        val choiceLabel = choice?.label ?: "Not rated"
+                                        FilterChip(
+                                            selected = intensity == choice,
+                                            onClick = { update(log.rateObservation(canonical, choice)) },
+                                            label = { Text(choiceLabel) },
+                                            modifier = Modifier.semantics { contentDescription = "$label: $choiceLabel" }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(custom, { custom = it.take(60) }, label = { Text("Your own tag") }, modifier = Modifier.weight(1f), singleLine = true)

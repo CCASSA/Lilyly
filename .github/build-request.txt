@@ -1,1 +1,1 @@
-0.73 deliberate validation: oversized text and short viewport on the private lock screen
+0.74 deliberate validation: optional per-observation intensity on Cycle dates

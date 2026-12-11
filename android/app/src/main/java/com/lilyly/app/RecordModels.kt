@@ -101,7 +101,8 @@ data class CycleLog(
     val ovulationTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
     val periodStartMark: PeriodStartMark = PeriodStartMark.AUTOMATIC,
     val methodChanges: List<DatedMethodChange> = emptyList(),
-    val pregnancyNote: PregnancyDayNote = PregnancyDayNote()
+    val pregnancyNote: PregnancyDayNote = PregnancyDayNote(),
+    val observationIntensity: Map<String, ObservationIntensity> = emptyMap()
 ) {
     fun recordedHomeTests() = buildList {
         if (pregnancyTest != HomeTestResult.NOT_RECORDED) add("Pregnancy test · ${pregnancyTest.label}")
@@ -113,28 +114,33 @@ data class CycleLog(
         .put("cravings", cravings).put("discharge", discharge).put("libido", libido).put("symptoms", symptoms)
         .put("sexualActivity", sexualActivity).put("testNotes", testNotes).put("medicationNotes", medicationNotes).put("notes", notes)
         .put("selections", JSONArray(selections.toList())).put("ratingsRecorded", ratingsRecorded).put("wakingTemperature",wakingTemperature)
+        .put("observationIntensity", JSONObject(observationIntensity.filterKeys { it in selections }.mapValues { it.value.name }))
         .put("contraceptionOnDate", contraceptionOnDate.name)
         .put("pregnancyTest", pregnancyTest.name).put("ovulationTest", ovulationTest.name)
         .put("periodStartMark", periodStartMark.name).put("methodChanges", JSONArray(methodChanges.map { it.toJson() })).put("pregnancyNote",pregnancyNote.toJson())
 
     companion object {
-        fun fromJson(o: JSONObject) = CycleLog(
-            id = o.optString("id", UUID.randomUUID().toString()), date = o.optString("date", LocalDate.now().toString()),
-            period = o.optBoolean("period"), spotting = o.optBoolean("spotting"), flow = o.optString("flow", "None"), mood = o.optInt("mood", 5),
-            pain = o.optInt("pain"), energy = o.optInt("energy", 5), sleepHours = o.optDouble("sleepHours", 0.0),
-            cravings = o.optString("cravings"), discharge = o.optString("discharge"), libido = o.optInt("libido", 5),
-            symptoms = o.optString("symptoms"), sexualActivity = o.optString("sexualActivity"), testNotes = o.optString("testNotes"),
-            medicationNotes = o.optString("medicationNotes"), notes = o.optString("notes"),
-            selections = o.optJSONArray("selections")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet(),
-            wakingTemperature = o.optString("wakingTemperature", "").takeIf { validWakingTemperature(it) }.orEmpty(),
-            ratingsRecorded = o.optBoolean("ratingsRecorded", false),
-            contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate")),
-            pregnancyTest = HomeTestResult.fromStored(o.optString("pregnancyTest")),
-            ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest")),
-            periodStartMark = PeriodStartMark.fromStored(o.optString("periodStartMark")),
-            methodChanges = readMethodChanges(o.optJSONArray("methodChanges")),
-            pregnancyNote = PregnancyDayNote.fromJson(o.optJSONObject("pregnancyNote"))
-        )
+        fun fromJson(o: JSONObject): CycleLog {
+            val selections = o.optJSONArray("selections")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
+            return CycleLog(
+                id = o.optString("id", UUID.randomUUID().toString()), date = o.optString("date", LocalDate.now().toString()),
+                period = o.optBoolean("period"), spotting = o.optBoolean("spotting"), flow = o.optString("flow", "None"), mood = o.optInt("mood", 5),
+                pain = o.optInt("pain"), energy = o.optInt("energy", 5), sleepHours = o.optDouble("sleepHours", 0.0),
+                cravings = o.optString("cravings"), discharge = o.optString("discharge"), libido = o.optInt("libido", 5),
+                symptoms = o.optString("symptoms"), sexualActivity = o.optString("sexualActivity"), testNotes = o.optString("testNotes"),
+                medicationNotes = o.optString("medicationNotes"), notes = o.optString("notes"),
+                selections = selections,
+                wakingTemperature = o.optString("wakingTemperature", "").takeIf { validWakingTemperature(it) }.orEmpty(),
+                ratingsRecorded = o.optBoolean("ratingsRecorded", false),
+                contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate")),
+                pregnancyTest = HomeTestResult.fromStored(o.optString("pregnancyTest")),
+                ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest")),
+                periodStartMark = PeriodStartMark.fromStored(o.optString("periodStartMark")),
+                methodChanges = readMethodChanges(o.optJSONArray("methodChanges")),
+                pregnancyNote = PregnancyDayNote.fromJson(o.optJSONObject("pregnancyNote")),
+                observationIntensity = readObservationIntensity(o.optJSONObject("observationIntensity"), selections)
+            )
+        }
     }
 }
 

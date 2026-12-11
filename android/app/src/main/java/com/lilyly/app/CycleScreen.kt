@@ -277,6 +277,7 @@ private fun CycleWheel(today: LocalDate, pattern: CyclePattern, prefs: CyclePref
 @Composable
 private fun DailyConnections(store: AppStore, date: LocalDate, pattern: CyclePattern) {
     val key = date.toString()
+    val language = observationLanguage()
     val log = store.cycleLogs.firstOrNull { it.date == key }
     val mind = store.mentalCheckIns.filter { it.dateTime.startsWith(key) }
     val journals = store.journalEntries.count { it.section!="Templates" && it.createdAt.startsWith(key) && "sample" !in it.tags }
@@ -292,7 +293,7 @@ private fun DailyConnections(store: AppStore, date: LocalDate, pattern: CyclePat
         if (log == null && mind.isEmpty() && journals == 0 && meds.isEmpty() && sleep.isEmpty()) Text("An unwritten day. Tap its date to leave a little trace.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         log?.let {
             if (it.period || it.spotting) Text(if (it.spotting) "Body · spotting" else "Body · ${it.flow.lowercase()} bleeding")
-            if (it.selections.isNotEmpty()) Text(it.selections.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            if (it.selections.isNotEmpty()) Text(it.observationLabels(language::label).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             it.recordedHomeTests().forEach { result -> Text(result, style = MaterialTheme.typography.bodySmall) }
             if (it.symptoms.isNotBlank()) Text(it.symptoms)
             if (it.sleepHours > 0 && it.sleepHours.isFinite()) Text("Sleep · ${it.sleepHours} hours")

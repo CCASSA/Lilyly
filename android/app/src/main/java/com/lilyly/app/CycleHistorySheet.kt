@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CycleHistorySheet(records:List<CycleLog>,today:LocalDate,onEdit:(LocalDate)->Unit,onClose:()->Unit) {
+    val language=observationLanguage()
     val chapters=remember(records,today){cycleChapters(records,today)}
     var expanded by rememberSaveable {mutableStateOf<String?>(null)}
     val fmt=DateTimeFormatter.ofPattern("d MMM yyyy")
@@ -51,7 +52,7 @@ internal fun CycleHistorySheet(records:List<CycleLog>,today:LocalDate,onEdit:(Lo
                                 log.spotting -> "Spotting"
                                 else -> null
                             }
-                            val marks=listOfNotNull(bleeding)+log.selections.sorted()
+                            val marks=listOfNotNull(bleeding)+log.observationLabels(language::label)
                             if(marks.isNotEmpty()) Text(marks.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
                         }
                     }
