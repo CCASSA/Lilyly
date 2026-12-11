@@ -1,1 +1,1 @@
-0.42 deliberate validation: preserve EPUB emphasis in the offline reader without changing saved positions
+0.43 deliberate validation: save and render exact selected EPUB words without changing stored quotes

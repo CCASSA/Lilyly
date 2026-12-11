@@ -23,8 +23,9 @@ data class LibraryBook(
     } }
 }
 data class BookNote(val id: String = UUID.randomUUID().toString(), val bookId: String, val position: Int,
-    val quote: String = "", val note: String = "", val date: String = LocalDateTime.now().toString(), val journalId: String = "") {
-    fun toJson() = JSONObject().put("id",id).put("bookId",bookId).put("position",position).put("quote",quote).put("note",note).put("date",date).put("journalId",journalId)
-    companion object { fun fromJson(o: JSONObject) = BookNote(o.getString("id"),o.getString("bookId"),o.optInt("position"),o.optString("quote"),o.optString("note"),o.optString("date"),o.optString("journalId")) }
+    val quote: String = "", val note: String = "", val date: String = LocalDateTime.now().toString(), val journalId: String = "",
+    val highlightStart: Int = -1, val highlightEnd: Int = -1) {
+    fun toJson() = JSONObject().put("id",id).put("bookId",bookId).put("position",position).put("quote",quote).put("note",note).put("date",date).put("journalId",journalId).put("highlightStart",highlightStart).put("highlightEnd",highlightEnd)
+    companion object { fun fromJson(o: JSONObject) = BookNote(o.getString("id"),o.getString("bookId"),o.optInt("position"),o.optString("quote"),o.optString("note"),o.optString("date"),o.optString("journalId"),o.optInt("highlightStart",-1),o.optInt("highlightEnd",-1)) }
 }
 data class ReadingUnit(val title: String, val text: String, val spans: List<EpubTextSpan> = emptyList())

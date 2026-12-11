@@ -5,6 +5,7 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -102,6 +103,19 @@ class TarotNookJourneyTest {
         rule.onNodeWithContentDescription("Keep passage: She followed the silver leaves home.").performClick()
         rule.onNodeWithText("Your thoughts").performTextInput("A line to remember")
         rule.onNodeWithText("Keep passage").performClick()
+        val source = "She followed the silver leaves home."
+        val quote = "silver leaves"
+        val offset = source.indexOf(quote)
+        val label = "Highlight words: $source"
+        rule.onNodeWithTag("book-reader").performScrollToNode(hasContentDescription(label))
+        rule.onNodeWithContentDescription(label).performClick()
+        val selector = rule.onNodeWithTag("epub-highlight-selection")
+        selector.performClick()
+        selector.performSemanticsAction(SemanticsActions.SetSelection) { it(offset,offset+quote.length,false) }
+        rule.onNodeWithText("Keep highlight").assertIsEnabled().performClick()
+        val highlighted = rule.onNodeWithText(source).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+        assertTrue(highlighted.any { row -> row.spanStyles.any { it.start==offset && it.end==offset+quote.length && it.item.background.alpha>0f } })
         rule.onNodeWithText("Tools").performClick()
         rule.onNodeWithText("Bookmark").performClick()
         rule.runOnUiThread {
@@ -109,7 +123,9 @@ class TarotNookJourneyTest {
             val saved=reloaded.books.first { it.id==imported.id }
             assertEquals(1,saved.position);assertTrue(1 in saved.bookmarks)
             assertEquals("Celestial",reloaded.nookTheme)
-            val note=reloaded.bookNotes.first { it.bookId==imported.id }
+            val highlight=reloaded.bookNotes.single { it.bookId==imported.id && it.highlightStart==offset }
+            assertEquals(quote,highlight.quote);assertEquals(offset+quote.length,highlight.highlightEnd)
+            val note=reloaded.bookNotes.first { it.bookId==imported.id && it.note=="A line to remember" }
             assertTrue(note.quote.contains("silver leaves"));assertEquals("A line to remember",note.note)
             val page=reloaded.journalBookNote(note)
             assertTrue(AppStore(context).journalEntries.any { it.id==page.id && it.body.contains("silver leaves") })

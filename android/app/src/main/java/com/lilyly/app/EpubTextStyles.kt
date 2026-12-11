@@ -4,6 +4,7 @@ import android.graphics.Typeface
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -54,21 +55,36 @@ internal fun clipEpubSpans(spans: List<EpubTextSpan>, start: Int, end: Int): Lis
         it.copy(start=maxOf(it.start,start)-start,end=minOf(it.end,end)-start)
     }.toList()
 
-internal fun ReadingUnit.epubParagraphs(): List<ReadingUnit> {
+internal data class EpubParagraph(val offset: Int, val unit: ReadingUnit)
+
+internal fun ReadingUnit.epubParagraphs(): List<ReadingUnit> = epubParagraphSlices().map { it.unit }
+
+internal fun ReadingUnit.epubParagraphSlices(): List<EpubParagraph> {
     val breaks = Regex("\\n\\s*\\n").findAll(text)
-    val paragraphs = mutableListOf<ReadingUnit>()
+    val paragraphs = mutableListOf<EpubParagraph>()
     var a = 0
     fun add(b: Int) {
         val part = text.substring(a,b)
-        if (part.isNotBlank()) paragraphs.add(ReadingUnit(title,part,clipEpubSpans(spans,a,b)))
+        if (part.isNotBlank()) paragraphs.add(EpubParagraph(a,ReadingUnit(title,part,clipEpubSpans(spans,a,b))))
     }
     breaks.forEach { add(it.range.first); a = it.range.last+1 }
     add(text.length)
     return paragraphs
 }
 
-internal fun ReadingUnit.styledEpubText() = buildAnnotatedString {
+internal fun BookNote.verifiedHighlight(text: String): IntRange? {
+    val start = highlightStart
+    val end = highlightEnd
+    if (start !in 0 until end || end > text.length || quote.length != end-start) return null
+    return (start until end).takeIf { quote.isNotBlank() && text.regionMatches(start,quote,0,quote.length) }
+}
+
+internal fun ReadingUnit.styledEpubText(highlights: List<IntRange> = emptyList(), background: Color = Color.Transparent) = buildAnnotatedString {
     append(text)
+    highlights.forEach { range ->
+        if (!range.isEmpty() && range.first >= 0 && range.last < text.length)
+            addStyle(SpanStyle(background=background),range.first,range.last+1)
+    }
     spans.forEach { span ->
         val style = when(span.style) {
             EpubStyle.BOLD -> SpanStyle(fontWeight=FontWeight.Bold)

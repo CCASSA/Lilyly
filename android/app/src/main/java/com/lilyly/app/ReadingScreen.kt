@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -210,6 +211,7 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
     var loading by remember { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
+    var highlightParagraph by rememberSaveable(book.id, position) { mutableIntStateOf(-1) }
     var noteQuote by rememberSaveable { mutableStateOf("") }
     var noteBody by rememberSaveable { mutableStateOf("") }
     var noteOpen by rememberSaveable { mutableStateOf(false) }
@@ -223,6 +225,12 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
         position=p.coerceIn(0,book.units-1)
         val current=store.books.first { it.id==book.id }
         store.saveBook(current.copy(position=position,lastReadAt=LocalDateTime.now().toString()))
+    }
+    val currentUnit = text.getOrNull(position)
+    val paragraphs = remember(currentUnit) { currentUnit?.epubParagraphSlices().orEmpty() }
+    val positionNotes = store.bookNotes.filter { it.bookId == book.id && it.position == position }
+    val verifiedHighlights = remember(currentUnit,positionNotes) {
+        currentUnit?.let { unit -> positionNotes.mapNotNull { it.verifiedHighlight(unit.text) } }.orEmpty()
     }
     val timer=remember(book.id,owner) {ReadingSessionTimer()}
     DisposableEffect(book.id, owner,timer) {
@@ -287,17 +295,50 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
                     }
                     Text("Pinch to zoom. Use Tools to bookmark or add a note.",style=MaterialTheme.typography.bodySmall)
                 } }
-            } else text.getOrNull(position)?.let { unit ->
+            } else currentUnit?.let { unit ->
                 item { Text(unit.title,style=MaterialTheme.typography.headlineSmall) }
-                items(unit.epubParagraphs()) { part ->
-                    val paragraph = part.text
+                items(paragraphs, key = { it.offset }) { part ->
+                    val paragraph = part.unit.text
+                    val start = part.offset
+                    val after = start + paragraph.length
+                    val highlights = verifiedHighlights.filter { it.first < after && it.last >= start }
+                        .map { (maxOf(it.first,start)-start) until (minOf(it.last+1,after)-start) }
                     Column {
-                        SelectionContainer { Text(part.styledEpubText(),fontSize=font.sp,lineHeight=(font*1.55).sp,fontFamily=FontFamily.Serif) }
+                        SelectionContainer {
+                            Text(part.unit.styledEpubText(highlights,MaterialTheme.colorScheme.primary.copy(alpha=.28f)),
+                                fontSize=font.sp,lineHeight=(font*1.55).sp,fontFamily=FontFamily.Serif)
+                        }
                         TextButton(onClick={noteQuote=paragraph;noteBody="";noteOpen=true},modifier=Modifier.semantics {contentDescription="Keep passage: ${paragraph.take(80)}"}) { Text("Keep this passage",style=MaterialTheme.typography.labelSmall) }
+                        TextButton(onClick={highlightParagraph=start},modifier=Modifier.semantics {contentDescription="Highlight words: ${paragraph.take(80)}"}) {
+                            Text("Highlight words",style=MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
         }
+    }
+    paragraphs.firstOrNull { it.offset == highlightParagraph }?.let { paragraph ->
+        var field by rememberSaveable(book.id, position, paragraph.offset, stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue(paragraph.unit.text))
+        }
+        val selection = field.selection
+        val quote = field.text.substring(selection.min,selection.max)
+        AlertDialog(onDismissRequest={highlightParagraph=-1},title={Text("Highlight this passage")},text={
+            Column {
+                Text("Touch and hold a word, then adjust the selection. Only those words will be highlighted.")
+                OutlinedTextField(field,{field=it},readOnly=true,label={Text("Select words")},maxLines=8,
+                    modifier=Modifier.fillMaxWidth().testTag("epub-highlight-selection"))
+            }
+        },confirmButton={
+            TextButton(enabled=quote.isNotBlank(),onClick={
+                val start = paragraph.offset + selection.min
+                val end = paragraph.offset + selection.max
+                val note = BookNote(bookId=book.id,position=position,quote=quote,highlightStart=start,highlightEnd=end)
+                if (positionNotes.none { it.highlightStart==start && it.highlightEnd==end && it.quote==quote })
+                    store.saveBookNote(note)
+                highlightParagraph=-1
+            }) { Text("Keep highlight") }
+        },dismissButton={TextButton(onClick={highlightParagraph=-1}){Text("Cancel")}})
     }
     if(panel.isNotEmpty()) ModalBottomSheet(onDismissRequest={panel=""}) {
         LazyColumn(Modifier.padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -324,6 +365,9 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
             item {Text("My passages & notes",style=MaterialTheme.typography.titleLarge)}
             items(store.bookNotes.filter { it.bookId==book.id }) { note ->
                 Column { if(note.quote.isNotBlank()) Text("“${note.quote.take(500)}”",fontFamily=FontFamily.Serif); Text(note.note)
+                    if(note.highlightStart >= 0) TextButton(onClick={store.saveBookNote(note.copy(highlightStart=-1,highlightEnd=-1))}) {
+                        Text("Remove inline highlight")
+                    }
                     Row { TextButton(onClick={savePosition(note.position);panel=""}) {Text("Return to passage")}; TextButton(onClick={onJournal(store.journalBookNote(note))}) {Text(if(store.journalEntries.any { it.id==note.journalId }) "Open journal" else "Send to journal")} }
                 }
             }

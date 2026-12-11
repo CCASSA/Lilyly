@@ -15,6 +15,14 @@ class EpubTextStylesTest {
         assertEquals(source, readEpubUnit(source.epubJson()))
     }
 
+    @Test fun highlightingUsesOnlyVerifiedOffsetsAndNeverGuessesAtDuplicateQuotes() {
+        val text = "leaf leaf"
+        val note = BookNote(bookId="book",position=1,quote="leaf",highlightStart=5,highlightEnd=9)
+        assertEquals(5 until 9, note.verifiedHighlight(text))
+        assertNull(note.verifiedHighlight("leaf fern"))
+        assertNull(note.copy(highlightStart=-1,highlightEnd=-1).verifiedHighlight(text))
+        assertEquals(note,BookNote.fromJson(note.toJson()))
+    }
     @Test fun legacyAndUnknownStyleFieldsDoNotPreventReading() {
         val legacy = JSONObject().put("title","Section").put("text","Readable")
         assertTrue(readEpubUnit(legacy).spans.isEmpty())
