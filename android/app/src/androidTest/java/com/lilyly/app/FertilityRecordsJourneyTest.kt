@@ -103,8 +103,8 @@ class FertilityRecordsJourneyTest {
             val history = rule.onNodeWithTag("fertility-records")
             history.performScrollToNode(hasText("Temperatures"))
             rule.onNodeWithText("Temperatures").performClick()
-            history.performScrollToNode(hasText("Log today"))
-            rule.onNodeWithText("Log today").performClick()
+            history.performScrollToNode(hasTestTag("fertility-history-log-today"))
+            rule.onNodeWithTag("fertility-history-log-today").assertIsDisplayed().performClick()
             rule.onNodeWithText("Waking temperature (°C)").assertIsDisplayed().performTextInput("36.52")
             rule.runOnUiThread {
                 assertNull(AppStore(rule.activity).cycleLogs.firstOrNull { it.date == today })
@@ -112,7 +112,16 @@ class FertilityRecordsJourneyTest {
                 androidx.core.view.ViewCompat.getWindowInsetsController(window.decorView)
                     ?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
-            rule.onNodeWithText("Save this day").performClick()
+            rule.waitUntil(5000) {
+                var hidden = false
+                rule.runOnUiThread {
+                    val decor = rule.activity.window.decorView
+                    hidden = androidx.core.view.ViewCompat.getRootWindowInsets(decor)
+                        ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) != true
+                }
+                hidden
+            }
+            rule.onNodeWithText("Save this day").assertIsDisplayed().performClick()
             rule.runOnIdle {
                 val log = AppStore(rule.activity).cycleLogs.single()
                 assertEquals(today,log.date)

@@ -1,1 +1,1 @@
-0.72 deliberate validation: open focused temperature and home test forms from records
+0.72 deliberate revalidation: unique selector for the history sheet today action

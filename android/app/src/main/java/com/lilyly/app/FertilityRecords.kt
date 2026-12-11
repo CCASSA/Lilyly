@@ -59,7 +59,7 @@ internal fun FertilityRecordsSheet(logs: List<CycleLog>, today: LocalDate, initi
                         FertilityRecordFilter.entries.forEach {choice -> FilterChip(filter==choice,{filter=choice},label={Text(choice.label)})}
                     }
                 }
-                item {TextButton(onClick={onEdit(today,filter)}) {Text("Log today")}}
+                item {TextButton(onClick={onEdit(today,filter)},modifier=Modifier.testTag("fertility-history-log-today")) {Text("Log today’s readings")}}
                 if(rows.isEmpty())item {Text("Nothing recorded for this view. Try a different month or open a date in the Cycle calendar.")}
                 items(rows,key={it.first.toString()}) { (date,lines) ->
                     Text(date.toString(),style=MaterialTheme.typography.titleMedium)
