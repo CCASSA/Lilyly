@@ -71,6 +71,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     var openPregnancySymptoms by rememberSaveable {mutableStateOf(false)}
     var pregnancyNotebook by rememberSaveable {mutableStateOf(false)}
     var history by rememberSaveable { mutableStateOf(false) }
+    var observationHistory by rememberSaveable { mutableStateOf(false) }
     var methodTimeline by rememberSaveable { mutableStateOf(false) }
     var editMethod by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(monthText)
@@ -95,6 +96,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
             if(prefs.mode=="Trying to conceive" || store.cycleLogs.any { fertilityRecordLines(it,FertilityRecordFilter.ALL).isNotEmpty() }) {
                 TextButton(onClick={fertilityRecords=true}) {Text("Temperatures & tests")}
             }
+            TextButton(onClick={observationHistory=true}) {Text("Symptom history")}
             CycleWheel(today, pattern, prefs) { selectedText = today.toString(); editing = true }
             if (prefs.mode == "Pregnancy") {
                 val savedDueDate = prefs.visibleDueDate()
@@ -175,6 +177,9 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     if(fertilityRecords) FertilityRecordsSheet(store.cycleLogs,today,month,onEdit={date,filter ->
         selectedText=date.toString();monthText=YearMonth.from(date).toString();fertilityRecords=false;fertilityFocus=filter;editing=true
     },onClose={fertilityRecords=false})
+    if(observationHistory) CycleObservationHistorySheet(store.cycleLogs.toList(),today,onEdit={date ->
+        selectedText=date.toString();monthText=YearMonth.from(date).toString();observationHistory=false;editing=true
+    },onClose={observationHistory=false})
     if(pregnancyNotebook) PregnancyNotebook(store,today,onSymptoms={date ->
         selectedText=date.toString();monthText=YearMonth.from(date).toString()
         pregnancyNotebook=false;openPregnancySymptoms=true;editing=true
