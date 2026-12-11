@@ -25,4 +25,4 @@ Use the [physical-device test protocol](DEVICE-TEST-PROTOCOL.md) to record pass/
 
 The release preflight does not retire the larger roadmap. Remaining areas include expanded pregnancy/TTC accessibility, independent clinical and localization review, schedules beyond weekdays, deeper medication correlations, broader reference content and accessibility polish. See [Completion gates](../COMPLETION-GATES.md) for the complete working list.
 
-Android platform reference: [Back up user data with Auto Backup](https://developer.android.com/identity/data/autobackup), including separate cloud and device-transfer rules. Packaging checks do not replace hardware verification.
+Android platform reference: [Back up user data with Auto Backup](https://developer.android.com/identity/data/autobackup), including separate cloud and device-transfer rules. The production emulator workflow decodes the installed base APK’s legacy and modern rule XML and rejects any missing full-storage exclusions. Packaging checks do not replace hardware verification. See [Android APK Analyzer](https://developer.android.com/tools/apkanalyzer) for the resource decoder.

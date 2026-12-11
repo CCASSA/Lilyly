@@ -1,4 +1,4 @@
-name: Play bundle install check
+name: Production bundle emulator check
 on:
   workflow_dispatch:
   push:
@@ -74,12 +74,16 @@ jobs:
             adb shell pidof com.lilyly.app
             adb shell pm path com.lilyly.app > installed-splits.txt
             grep -F '/split_' installed-splits.txt
+            bash docs/play/check_installed_apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Play-tested-unsigned-bundle
+          name: Production-bundle-emulator-preflight
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             verified-bundle.sha256
             delivery-manifest.xml
             installed-splits.txt
             launch.txt
+            installed-manifest.xml
+            installed-legacy-backup.xml
+            installed-data-extraction.xml
