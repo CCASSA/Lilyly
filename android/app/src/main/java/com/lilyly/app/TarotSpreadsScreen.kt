@@ -30,7 +30,7 @@ fun TarotSpreadsScreen(store:AppStore,onBack:()->Unit,onUse:(String)->Unit) {
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("personal-spreads"),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
             item {
                 Text("Let your questions shape the cards",style=MaterialTheme.typography.headlineMedium)
-                Text("Create one to six positions, each with a question or intention. The cards offer a reflective perspective.")
+                Text("Create one to twelve positions, each with a question or intention. The cards offer a reflective perspective.")
                 Button(onClick={draft=TarotSpread().toJson().toString()}) {Text("Create a spread")}
             }
             if(store.tarotSpreads.isEmpty())item {BotanicalDivider();Text("A spread shaped by you",style=MaterialTheme.typography.titleLarge);Text("Try a question for where you are, what needs care, and what you want to carry forward.")}
@@ -71,7 +71,7 @@ private fun TarotSpreadEditor(source:TarotSpread,onSave:(TarotSpread)->Unit,onCa
     AlertDialog(onDismissRequest=close,title={Text("Shape your spread")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(name,{name=it},label={Text("Spread name")},singleLine=true,modifier=Modifier.fillMaxWidth())
-            Text("One question or label per line, in card order. Use up to six lines. Move a line to change the layout order.")
+            Text("One question or label per line, in card order. Use up to twelve lines. Move a line to change the card order.")
             OutlinedTextField(positions,{positions=it},label={Text("Card positions")},minLines=3,maxLines=6,modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),keyboardActions=KeyboardActions(onDone={keyboard?.hide();focus.clearFocus()}))
             if(error!=null)Text(error,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
             Text("Changes apply to future draws. Saved readings keep their original layout and wording.",style=MaterialTheme.typography.bodySmall)

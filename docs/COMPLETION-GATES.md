@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.47.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.48.
 
 ## Current gaps to close
 
@@ -15,7 +15,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | Tarot and witchcraft | Visual deck, personal spreads, reading history, journal links, ritual records | Richer original/licensed card art, freeform/larger spreads, expanded reviewed references and personal correspondences |
 | Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, daily threads, basic EPUB emphasis and exact-word highlighting | Richer EPUB layout, larger-library/performance checks and reading insights |
 | Moon | Browsable local lunar calendar, upcoming estimates, moon pages, day threads and seasonal dates | Ephemeris accuracy review, broader accessibility and physical-device validation |
-| Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
+| Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons, and source-by-source access to dated records | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
 | Music | Existing page music memories retained as plain notes | Spotify removed by owner decision; no Spotify account/domain setup is required |
 | Inspiration | Local image imports, credited source cards, Android share review and scrapbook insertion | Deeper boards/collections, media management and physical-device checks with third-party senders |
 | Visual system | Atmospheric themes, room art and progressive disclosure in key spaces | Consistent polish across remaining forms, transitions, curated typography, decoration controls and accessibility |
@@ -32,6 +32,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.45](https://github.com/CCASSA/Lilyly/actions/runs/48706608689): therapy appointment date/time and neutral calendar draft without session notes; 46 Android journeys.
 - [0.46](https://github.com/CCASSA/Lilyly/actions/runs/48707844852): dated contraception method changes, without changing prediction settings; 47 Android journeys.
 - [0.47](https://github.com/CCASSA/Lilyly/actions/runs/48709432966): journal page selection and ordering for printable reading copies; 48 Android journeys.
+- [0.48](https://github.com/CCASSA/Lilyly/actions/runs/48711450251): included record dates by source and opt-in medication log coverage; 49 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

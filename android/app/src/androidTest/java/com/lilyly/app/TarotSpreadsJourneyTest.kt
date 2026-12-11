@@ -19,7 +19,7 @@ class TarotSpreadsJourneyTest {
     @org.junit.After fun restoreFixture() {if(previous.isNotEmpty())rule.runOnUiThread {SecurePreferences(rule.activity).writeBatch(previous)}}
     @Test fun createEditDrawAndRemoveTemplatePreservesReadingAndPage() {
         lateinit var store:AppStore
-        val labels=listOf("Root","Rain","Light","Bloom","Release","Carry forward")
+        val labels=listOf("Root","Rain","Light","Bloom","Release","Carry forward","Shelter","Soil","Wind","Seed","Branch","Crown")
         rule.runOnUiThread {
             val secure=SecurePreferences(rule.activity)
             previous=listOf("settings","tarot","journal").associateWith {secure.get(it,if(it=="settings") "{}" else "[]")}
@@ -45,7 +45,11 @@ class TarotSpreadsJourneyTest {
         rule.onNodeWithText("Use My moon garden").performScrollTo().performClick()
         rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("Shuffle & lay the cards"))
         rule.onNodeWithText("Shuffle & lay the cards").performClick()
-        repeat(6) {i ->
+        rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("Show one card per row"))
+        rule.onNodeWithText("Show one card per row").performClick()
+        rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("Use compact grid"))
+        rule.onNodeWithText("Use compact grid").performClick()
+        repeat(labels.size) {i ->
             rule.onNodeWithTag("tarot-screen").performScrollToNode(hasTestTag("draw-card-$i"))
             rule.onNodeWithTag("draw-card-$i").performScrollTo().performClick()
         }
@@ -59,7 +63,7 @@ class TarotSpreadsJourneyTest {
             val saved=AppStore(rule.activity).tarotReadings.single()
             assertEquals("My moon garden",saved.spread)
             assertEquals(labels,drawnCards(saved.drawsJson).map {it.position})
-            assertEquals(6,drawnCards(saved.drawsJson).map {it.name}.toSet().size)
+            assertEquals(labels.size,drawnCards(saved.drawsJson).map {it.name}.toSet().size)
             pageId=store.journalReading(saved).id
             rule.activity.setContent {LilylyTheme(true){TarotSpreadsScreen(store,{}, {})}}
         }

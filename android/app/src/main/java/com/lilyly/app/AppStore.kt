@@ -176,11 +176,7 @@ class AppStore(context: Context) {
         if (existing != null) return existing
         val page = JournalEntry(section = "Grimoire", title = reading.title,
             body = "${reading.date} · ${reading.spread}\n${reading.context}\n\n${reading.cards}\n\n${reading.notes}", tags = "tarot", paper = "Midnight",
-            canvasJson = JSONArray(drawnCards(reading.drawsJson).mapIndexed { i, card ->
-                JSONObject().put("id", java.util.UUID.randomUUID().toString()).put("kind", "tarot")
-                    .put("content", card.toJson().toString())
-                    .put("x", .04 + i * .31).put("y", .30).put("width", .28).put("rotation", 0)
-            }).toString())
+            canvasJson = piecesJson(tarotJournalPieces(drawnCards(reading.drawsJson))))
         upsertJournal(page)
         saveTarotReading(reading.copy(journalId = page.id))
         return page

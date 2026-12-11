@@ -1,1 +1,1 @@
-0.48 deliberate validation: inspect dates for opted-in insight sources without inferring missing data
+0.49 deliberate validation: twelve-position tarot spreads, large-text card view and corrected grimoire placement

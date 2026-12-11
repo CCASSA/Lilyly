@@ -14,7 +14,7 @@ class TarotSpreadsTest {
         val rows=tarotSpreadsJson(listOf(spread)).put("broken","not an object").put("quiet",spread.copy(id="quiet").toJson())
         assertEquals(listOf(spread),readTarotSpreads(JSONObject().put("tarotSpreads",rows)))
         assertNotNull(tarotSpreadError(spread.copy(positions=emptyList())))
-        assertNotNull(tarotSpreadError(spread.copy(positions=List(7){"Position"})))
+        assertNotNull(tarotSpreadError(spread.copy(positions=List(13){"Position"})))
         assertNotNull(tarotSpreadError(spread.copy(positions=listOf(" "))))
         assertNotNull(tarotSpreadError(spread.copy(name="")))
         assertNotNull(tarotSpreadError(spread.copy(name="x".repeat(81))))
@@ -38,5 +38,16 @@ class TarotSpreadsTest {
         val revised=spread.copy(name="New garden",positions=listOf("A different question"))
         assertNotEquals(revised.name,reading.spread)
         assertEquals(spread.positions,drawnCards(TarotReading.fromJson(reading.toJson()).drawsJson).map {it.position})
+    }
+    @Test fun twelvePositionTemplateAndJournalCopyKeepOrderInBounds() {
+        val expanded=spread.copy(positions=List(12) {"Position ${it+1}"})
+        assertNull(tarotSpreadError(expanded))
+        assertEquals(expanded,readTarotSpreads(JSONObject().put("tarotSpreads",tarotSpreadsJson(listOf(expanded)))).single())
+        val draws=drawTarot(expanded.positions,false,Random(20))
+        assertEquals(12,draws.map {it.name}.toSet().size)
+        val pieces=pagePieces(piecesJson(tarotJournalPieces(draws)))
+        assertEquals(expanded.positions,pieces.map { JSONObject(it.content).getString("position") })
+        assertEquals(12,pieces.map {it.x to it.y}.toSet().size)
+        assertTrue(pieces.all {it.x+it.width<=1f && it.y in 0f..0.9f})
     }
 }

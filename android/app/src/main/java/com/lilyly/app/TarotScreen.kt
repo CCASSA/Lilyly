@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +95,9 @@ fun TarotScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntry) -
     var reflection by rememberSaveable { mutableStateOf("") }
     var discard by remember { mutableStateOf(false) }
     val drawn = remember(draft) { drawnCards(draft) }
+    var singleColumn by rememberSaveable {mutableStateOf<Boolean?>(null)}
+    val oneAtATime = singleColumn ?: (LocalDensity.current.fontScale >= 1.5f)
+    val columns = if(oneAtATime) 1 else 3
     val leave = { if(drawn.isNotEmpty() || question.isNotBlank() || reflection.isNotBlank()) discard = true else onBack() }
     if(manageSpreads) {
         TarotSpreadsScreen(store,onBack={manageSpreads=false},onUse={spreadId=it;manageSpreads=false})
@@ -128,24 +132,25 @@ fun TarotScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntry) -
                     } else {
                         item {
                             Text(spread, style = MaterialTheme.typography.titleLarge)
-                            drawn.chunked(3).forEachIndexed {rowIndex,row ->
-                                Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max=if(drawn.size==1)190.dp else 600.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    row.forEachIndexed {columnIndex,draw ->
-                                        val index=rowIndex*3+columnIndex
-                                        val visible=revealed and (1 shl index)!=0
-                                        val alpha by animateFloatAsState(if(visible)1f else .7f,label="reveal")
-                                        Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                                            Text("${index+1}. ${draw.position}",style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.Center,modifier=Modifier.heightIn(min=36.dp))
-                                            TarotFace(if(visible)tarotDeck.first {it.name==draw.name} else null,Modifier.fillMaxWidth().testTag("draw-card-$index").graphicsLayer {this.alpha=alpha},draw.reversed) {
-                                                if(visible)detail=draw.name else revealed=revealed or (1 shl index)
-                                            }
+                            if(drawn.size>1)TextButton(onClick={singleColumn=!oneAtATime}) {Text(if(oneAtATime) "Use compact grid" else "Show one card per row")}
+                            Text("Tap each card to turn it over. Tap it again to explore.", style = MaterialTheme.typography.bodySmall)
+                        }
+                        items(drawn.chunked(columns).size,key={"draw-row-$it"}) { rowIndex ->
+                            val row=drawn.drop(rowIndex*columns).take(columns)
+                            Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max=if(oneAtATime || drawn.size==1)240.dp else 600.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                row.forEachIndexed {columnIndex,draw ->
+                                    val index=rowIndex*columns+columnIndex
+                                    val visible=revealed and (1 shl index)!=0
+                                    val alpha by animateFloatAsState(if(visible)1f else .7f,label="reveal")
+                                    Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                                        Text("${index+1}. ${draw.position}",style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.Center,modifier=Modifier.heightIn(min=36.dp))
+                                        TarotFace(if(visible)tarotDeck.first {it.name==draw.name} else null,Modifier.fillMaxWidth().testTag("draw-card-$index").graphicsLayer {this.alpha=alpha},draw.reversed) {
+                                            if(visible)detail=draw.name else revealed=revealed or (1 shl index)
                                         }
                                     }
-                                    if(drawn.size>3)repeat(3-row.size) {Spacer(Modifier.weight(1f))}
                                 }
-                                Spacer(Modifier.height(12.dp))
+                                if(drawn.size>columns)repeat(columns-row.size) {Spacer(Modifier.weight(1f))}
                             }
-                            Text("Tap each card to turn it over. Tap it again to explore.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                         }
                         items(drawn.filterIndexed { index, _ -> revealed and (1 shl index) != 0 }) { draw ->
                             val info = tarotDeck.first { it.name == draw.name }
