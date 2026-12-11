@@ -1,1 +1,1 @@
-0.67 deliberate validation: recent symptom shortcuts and flexible local search
+0.68 deliberate validation: reviewable observation localization without record changes

@@ -32,7 +32,7 @@ internal fun SymptomPicker(
     title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
     onChange: (Set<String>) -> Unit, onClose: () -> Unit,
     showReproductiveCare: Boolean = false, pregnancyContext: Boolean = false,
-    recent: List<String> = emptyList()
+    recent: List<String> = emptyList(), catalog: String = ""
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
@@ -42,10 +42,20 @@ internal fun SymptomPicker(
     var showCustom by rememberSaveable { mutableStateOf(false) }
     var sourceError by remember { mutableStateOf(false) }
     val uri = LocalUriHandler.current
+    val language=observationLanguage()
     val known = remember(groups) { groups.flatMap { it.choices }.toSet() }
     val personal = (previous + selected).filterNot { it in known }.sorted()
     val allGroups = if (personal.isEmpty()) groups else listOf(TrackingGroup("personal", "Your own observations", "Your saved custom labels and earlier observations.", personal)) + groups
-    val matches = remember(allGroups, query) { matchingTrackingGroups(allGroups, query) }
+    val matches = remember(allGroups, query, catalog, language) { matchingTrackingGroups(allGroups, query, catalog, language) }
+    val ambiguousLabels=remember(language,known,personal) {
+        if(language.labels.isEmpty()) emptySet()
+        else (known+personal).groupBy {observationSearchKey(language.label(it))}
+            .filterValues {it.size>1}.values.flatten().toSet()
+    }
+    fun visible(value:String):String {
+        val label=language.label(value)
+        return if(value in ambiguousLabels && label!=value) "$label ($value)" else label
+    }
     fun toggle(value: String) { onChange(if (value in selected) selected - value else selected + value) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -92,7 +102,7 @@ internal fun SymptomPicker(
                     }
                     if (tab!="browse") {
                         val filteringRecent=tab=="recent"
-                        val values=(if(filteringRecent) recent else selected.sorted()).filter { matchesObservation(it,query) }
+                        val values=(if(filteringRecent) recent else selected.sorted()).filter { language.matches(it,query) }
                         if(filteringRecent) item("recent-note") {
                             Text("From your own nearby saved logs (up to 30 days back). Nothing is added unless you select it.",style=MaterialTheme.typography.bodySmall)
                         }
@@ -103,7 +113,7 @@ internal fun SymptomPicker(
                                 else -> "No selected observations match this search."
                             })
                         }
-                        items(values, key = { "$tab:$it" }) { value -> SymptomCheckRow(value, value in selected) { toggle(value) } }
+                        items(values, key = { "$tab:$it" }) { value -> SymptomCheckRow(visible(value), value in selected) { toggle(value) } }
                     } else {
                         if (matches.isEmpty()) item { Text("No matching observations. Try another word or add your own below.") }
                         matches.forEach { group ->
@@ -111,7 +121,7 @@ internal fun SymptomPicker(
                             item(key = "group:${group.id}") {
                                 TextButton(onClick = { if (query.isNotBlank()) collapsedSearchGroups = if (group.id in collapsedSearchGroups) collapsedSearchGroups - group.id else collapsedSearchGroups + group.id else expanded = if (expanded == group.id) "" else group.id }, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
-                                        Text(group.title, style = MaterialTheme.typography.titleMedium)
+                                        Text(language.title(catalog,group), style = MaterialTheme.typography.titleMedium)
                                         Text("${group.choices.count { it in selected }} selected · ${group.choices.size} options", style = MaterialTheme.typography.bodySmall)
                                     }
                                     Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (open) "Collapse group" else "Expand group")
@@ -122,7 +132,7 @@ internal fun SymptomPicker(
                                     Text(group.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (group.source.isNotBlank()) TextButton(onClick = { sourceError = runCatching { uri.openUri(group.source) }.isFailure }) { Text("Read source · opens browser") }
                                 }
-                                items(group.choices, key = { "${group.id}:$it" }) { value -> SymptomCheckRow(value, value in selected) { toggle(value) } }
+                                items(group.choices, key = { "${group.id}:$it" }) { value -> SymptomCheckRow(visible(value), value in selected) { toggle(value) } }
                             }
                             item(key = "divider:${group.id}") { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)) }
                         }

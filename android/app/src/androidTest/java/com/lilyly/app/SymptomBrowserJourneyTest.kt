@@ -19,6 +19,38 @@ import java.time.LocalDate
 
 class SymptomBrowserJourneyTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @Test fun localizedCheckboxStillSavesTheOriginalObservationKey() {
+        val date=LocalDate.now()
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("cycle" to secure.get("cycle","[]"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store=AppStore(rule.activity)
+                store.upsertCycle(CycleLog(date=date.toString(),selections=setOf("Personal wording")))
+                rule.activity.setContent {
+                    val dictionary=ObservationLanguage(labels=mapOf("Bleeding gums" to "Fictional varda"),searchWords=mapOf("Bleeding gums" to "zoria"))
+                    CompositionLocalProvider(LocalObservationLanguageOverride provides dictionary) {
+                        LilylyTheme(true) { DailyLogSheet(store,date,{},openSymptoms=true) }
+                    }
+                }
+            }
+            val search=rule.onNodeWithText("Search symptoms or groups")
+            search.performTextInput("zoria")
+            search.performImeAction()
+            rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Fictional varda"))
+            rule.onNodeWithText("Fictional varda").assertIsOff().performClick().assertIsOn()
+            rule.onNodeWithText("Selected (2)").performClick()
+            rule.onNodeWithText("Personal wording").assertIsOn()
+            rule.onNodeWithText("Done · 2 selected").performClick()
+            rule.onNodeWithText("Save this day").performClick()
+            rule.runOnUiThread {
+                val saved=AppStore(rule.activity).cycleLogs.single {it.date==date.toString()}
+                assertEquals(setOf("Bleeding gums","Personal wording"),saved.selections)
+            }
+        } finally {rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}}
+    }
     @Test fun recentCycleLabelsRemainUncheckedUntilPickedAndOldLogsStayUnchanged() {
         val date=LocalDate.now().minusDays(1)
         val earlier=date.minusDays(1)

@@ -28,6 +28,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false, openSymptoms: Boolean = false) {
+    val language=observationLanguage()
     val existing = store.cycleLogs.firstOrNull { it.date == date.toString() }
     // JSON-backed saveable draft survives Activity recreation without writing until Save.
     var draft by rememberSaveable(date.toString()) { mutableStateOf((existing?.copy() ?: CycleLog(date = date.toString())).toJson().toString()) }
@@ -92,7 +93,8 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         Text("Tap to select; tap again to remove.", style = MaterialTheme.typography.bodySmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("Cramps", "Fatigue", "Bloating", "Calm", "Anxious", "Headache").forEach { value ->
-                                FilterChip(value in log.selections, { update(log.copy(selections = if (value in log.selections) log.selections - value else log.selections + value)) }, label = { Text(value) }, modifier = Modifier.semantics { contentDescription = value })
+                                val label=language.label(value)
+                                FilterChip(value in log.selections, { update(log.copy(selections = if (value in log.selections) log.selections - value else log.selections + value)) }, label = { Text(label) }, modifier = Modifier.semantics { contentDescription = label })
                             }
                         }
                         OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${log.selections.size} selected") }
@@ -190,7 +192,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
         showReproductiveCare = true, pregnancyContext = store.cyclePreferences.mode=="Pregnancy",
         recent = recentObservationLabels(store.cycleLogs.mapNotNull { row ->
             runCatching {LocalDate.parse(row.date)}.getOrNull()?.let {it to row.selections}
-        },date.minusDays(1)))
+        },date.minusDays(1)),catalog="cycle")
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
 }
 

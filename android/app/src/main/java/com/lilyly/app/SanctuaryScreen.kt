@@ -67,6 +67,7 @@ fun SanctuaryScreen(store: AppStore, initialTab: String = "Check-in", onJournal:
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MentalCheckInTab(store: AppStore) {
+    val language=observationLanguage()
     var draft by rememberSaveable { mutableStateOf(MentalCheckIn(detailedRatings = false).toJson().toString()) }
     var check by remember { mutableStateOf(MentalCheckIn.fromJson(JSONObject(draft))) }
     androidx.compose.runtime.LaunchedEffect(check) { draft = check.toJson().toString() }
@@ -93,7 +94,7 @@ private fun MentalCheckInTab(store: AppStore) {
                     FilterChip(feeling in check.feelings, {
                         saved = false
                         check = check.copy(feelings = if (feeling in check.feelings) check.feelings - feeling else check.feelings + feeling)
-                    }, label = { Text(feeling) })
+                    }, label = { Text(language.label(feeling)) })
                 }
             }
             androidx.compose.material3.OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${check.feelings.size} selected") }
@@ -148,7 +149,7 @@ private fun MentalCheckInTab(store: AppStore) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(item.dateTime.take(16).replace("T", "  "), fontWeight = FontWeight.SemiBold)
-                    if (item.feelings.isNotEmpty()) Text(item.feelings.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                    if (item.feelings.isNotEmpty()) Text(item.feelings.joinToString(" · ", transform=language::label), style = MaterialTheme.typography.bodyMedium)
                     if (item.detailedRatings) Text("Mood ${item.mood}/10 • Anxiety ${item.anxiety}/10 • Energy ${item.energy}/10", style = MaterialTheme.typography.bodySmall)
                     if (item.notes.isNotBlank()) Text(item.notes, style = MaterialTheme.typography.bodySmall)
                     if (item.selfHarmUrge > 0 || item.suicidalThoughts > 0) Text("Urges ${item.selfHarmUrge}/10 • Suicidal thoughts ${item.suicidalThoughts}/10", style = MaterialTheme.typography.bodySmall)
@@ -169,7 +170,7 @@ private fun MentalCheckInTab(store: AppStore) {
         onChange = { check = check.copy(feelings = it); saved = false }, onClose = { browseSymptoms = false },
         recent = recentObservationLabels(store.mentalCheckIns.mapNotNull { row ->
             runCatching {java.time.LocalDate.parse(row.dateTime.take(10))}.getOrNull()?.let {it to row.feelings}
-        },java.time.LocalDate.now()))
+        },java.time.LocalDate.now()),catalog="sanctuary")
 
 }
 

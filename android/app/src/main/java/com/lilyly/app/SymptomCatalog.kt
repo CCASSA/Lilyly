@@ -90,13 +90,16 @@ internal val mindTrackingGroups = listOf(
         "https://www.nhs.uk/conditions/pmdd-premenstrual-dysphoric-disorder/")
 )
 
-internal fun matchingTrackingGroups(groups: List<TrackingGroup>, query: String): List<TrackingGroup> {
+internal fun matchingTrackingGroups(
+    groups: List<TrackingGroup>, query: String, catalog: String = "",
+    language: ObservationLanguage = ObservationLanguage()
+): List<TrackingGroup> {
     val q = observationSearchKey(query)
     if(q.isEmpty()) return groups
     return groups.mapNotNull { group ->
-        val title=observationSearchKey(group.title)
-        if(title.startsWith(q) || title.contains(" $q")) group
-        else group.choices.filter { matchesObservation(it,q) }.takeIf { it.isNotEmpty() }?.let {group.copy(choices=it)}
+        val titles=listOf(group.title,language.title(catalog,group)).distinct().map(::observationSearchKey)
+        if(titles.any { it.startsWith(q) || it.contains(" $q") }) group
+        else group.choices.filter { language.matches(it,q) }.takeIf { it.isNotEmpty() }?.let {group.copy(choices=it)}
     }
 }
 

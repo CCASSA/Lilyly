@@ -48,10 +48,13 @@ private val normalizer = Regex("[^\\p{L}\\p{N}]+")
 internal fun observationSearchKey(text: String): String =
     normalizer.replace(java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"),"").lowercase(java.util.Locale.ROOT)," ").trim()
-internal fun matchesObservation(label: String, query: String): Boolean {
+internal fun matchesObservation(label: String, query: String): Boolean =
+    matchesObservationText(label+" "+observationAliases[label].orEmpty(),query)
+
+internal fun matchesObservationText(text: String, query: String): Boolean {
     val key=observationSearchKey(query)
     if (key.isEmpty()) return true
-    val haystack=observationSearchKey(label+" "+observationAliases[label].orEmpty())
+    val haystack=observationSearchKey(text)
     if (haystack.contains(key)) return true
     val terms=key.split(' ')
     if (terms.size==1) return false

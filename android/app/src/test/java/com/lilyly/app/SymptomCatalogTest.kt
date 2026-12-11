@@ -5,6 +5,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SymptomCatalogTest {
+    @Test fun syntheticDictionaryOnlyAffectsPresentationAndSearch() {
+        val language=readObservationLanguage("""{
+            "format":1,
+            "labels":{"Excess saliva":"Fictional varda","My own label":"Do not use"},
+            "search":{"Excess saliva":"zoria"},
+            "groupTitles":{"cycle:preg-digestion":"Fictional heading","sanctuary:preg-digestion":"Do not use"}
+        }""")
+        val group=cycleTrackingGroups.single {it.id=="preg-digestion"}
+        assertEquals("Fictional heading",language.title("cycle",group))
+        assertEquals(group.title,language.title("sanctuary",group))
+        assertEquals("My own label",language.label("My own label"))
+        assertEquals("Fictional varda",language.label("Excess saliva"))
+        assertTrue(language.matches("Excess saliva","ptyalism"))
+        val hits=matchingTrackingGroups(cycleTrackingGroups,"zoria","cycle",language)
+        assertTrue(hits.isNotEmpty())
+        assertEquals(setOf("Excess saliva"),hits.flatMap {it.choices}.toSet())
+        assertEquals(group.choices,matchingTrackingGroups(listOf(group),"Fictional heading","cycle",language).single().choices)
+        assertEquals(ObservationLanguage(),readObservationLanguage("""{"format":2}"""))
+        assertEquals(listOf("pt-br","pt"),observationLanguageTags(java.util.Locale.forLanguageTag("pt-BR")))
+    }
     @Test fun reorderedAndPartialSearchFindsLabelsAndAliases() {
         assertTrue(matchesObservation("Itchy palms or soles","soles itchy"))
         assertTrue(matchesObservation("Caesarean scar pain","scar cesarean"))
