@@ -7,33 +7,64 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import java.time.OffsetDateTime
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReadingHistoryScreen(store:AppStore,onBack:()->Unit,onBook:(String,Int)->Unit) {
     BackHandler(onBack=onBack)
     var removing by remember {mutableStateOf<Pair<String,String>?>(null)}
-    val rows=store.books.flatMap {book ->book.sessions.map {book to it}}.sortedByDescending {OffsetDateTime.parse(it.second.startedAt).toInstant()}
+    var window by rememberSaveable { mutableStateOf(ReadingWindow.ALL.name) }
+    var filterId by rememberSaveable { mutableStateOf("") }
+    var showingBooks by remember { mutableStateOf(false) }
+    val selectedBook = store.books.firstOrNull { it.id == filterId }
+    val selectedWindow = ReadingWindow.valueOf(window)
+    val filtered = selectedBook != null || selectedWindow != ReadingWindow.ALL
+    val rows = readingHistoryRows(store.books, LocalDate.now(), selectedWindow, selectedBook?.id)
     val earlier=store.books.sumOf {(it.readingSeconds-it.sessions.sumOf {row->row.seconds}).coerceAtLeast(0)}
     Scaffold(topBar={TopAppBar(title={Text("Hours among the pages")},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back to shelves")}})}) {padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("reading-history"),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
             item {
-                Text(readingDuration(store.books.sumOf {it.readingSeconds}),style=MaterialTheme.typography.displaySmall)
-                Text("Time among your saved books",style=MaterialTheme.typography.titleMedium)
+                Text(readingDuration(if (filtered) rows.sumOf { it.session.seconds } else store.books.sumOf { it.readingSeconds }),
+                    style=MaterialTheme.typography.displaySmall)
+                Text(if (filtered) "Time in selected sessions" else "Time among your saved books",style=MaterialTheme.typography.titleMedium)
                 Text("Sessions record time with the reader open in the foreground, including its tools. They pause when you leave or put Lilyly in the background; they do not measure attention or reading speed.",style=MaterialTheme.typography.bodySmall)
                 if(earlier>0) Text("${readingDuration(earlier)} from earlier versions has no dated session history.",style=MaterialTheme.typography.bodySmall)
             }
-            if(rows.isEmpty()) item {Text("Your next chapter starts here",style=MaterialTheme.typography.headlineSmall);Text("Open a book and spend a little time with it. Your session will appear after you leave the reader.")}
-            items(rows,key={"${it.first.id}-${it.second.id}"}) {(book,session) ->
+            item {
+                Text("Reading history", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReadingWindow.entries.forEach { period ->
+                        FilterChip(selectedWindow == period, { window = period.name }, label = { Text(period.label) })
+                    }
+                }
+                if (store.books.size > 1 || selectedBook != null) Box {
+                    TextButton(onClick = { showingBooks = true }) { Text(selectedBook?.let { "Book: ${it.title}" } ?: "All books") }
+                    DropdownMenu(expanded = showingBooks, onDismissRequest = { showingBooks = false }) {
+                        DropdownMenuItem(text = { Text("All books") }, onClick = { filterId = ""; showingBooks = false })
+                        store.books.sortedBy { it.title.lowercase() }.forEach { book ->
+                            DropdownMenuItem(text = { Text(book.title) }, onClick = { filterId = book.id; showingBooks = false })
+                        }
+                    }
+                }
+                if (filtered) {
+                    Text("${rows.size} recorded ${if (rows.size == 1) "session" else "sessions"} in this view", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { window = ReadingWindow.ALL.name; filterId = "" }) { Text("Clear filters") }
+                }
+            }
+            if(rows.isEmpty()) item {
+                if (filtered) Text("No sessions match these filters.",style=MaterialTheme.typography.titleMedium)
+                else {Text("Your next chapter starts here",style=MaterialTheme.typography.headlineSmall);Text("Open a book and spend a little time with it. Your session will appear after you leave the reader.")}
+            }
+            items(rows,key={"${it.book.id}-${it.session.id}"}) {(book,session,started) ->
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     BotanicalDivider()
                     Text(book.title,style=MaterialTheme.typography.headlineSmall)
-                    val started=OffsetDateTime.parse(session.startedAt)
                     Text(started.format(DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm XXX")),style=MaterialTheme.typography.labelLarge)
                     Text(readingDuration(session.seconds),style=MaterialTheme.typography.titleLarge)
                     Text("${if(book.format=="PDF") "Pages" else "Sections"} ${session.firstPosition+1} → ${session.lastPosition+1}")

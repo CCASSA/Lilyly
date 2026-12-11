@@ -1,1 +1,1 @@
-0.37 deliberate retry: reopen the saved scrapbook through its tappable card instead of merged title text
+0.38 deliberate validation: Reading Nook filters and focus-safe custom symptom entry, plus all upgrade checks

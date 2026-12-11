@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -17,6 +19,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -46,6 +49,14 @@ internal fun SymptomPicker(
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
                 val focus = LocalFocusManager.current
+                fun submitObservation() {
+                    val label = custom.trim()
+                    if (label.isEmpty()) return
+                    onChange(selected + label)
+                    focus.clearFocus()
+                    custom = ""
+                    showCustom = false
+                }
                 val listState = rememberLazyListState()
                 val activeQuery = query.trim()
                 LaunchedEffect(onlySelected, activeQuery) { listState.scrollToItem(0) }
@@ -54,7 +65,9 @@ internal fun SymptomPicker(
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close symptom browser") }
                 }
                 OutlinedTextField(query, { query = it }, label = { Text("Search symptoms or groups") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(), trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
+                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
                     FilterChip(onlySelected, {
@@ -91,12 +104,24 @@ internal fun SymptomPicker(
                             item(key = "divider:${group.id}") { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)) }
                         }
                     }
-                    item {
-                        TextButton(onClick = { showCustom = !showCustom }) { Text(if (showCustom) "Close custom observation" else "Add your own observation") }
-                        if (showCustom) {
-                            OutlinedTextField(custom, { custom = it.take(80) }, label = { Text("Custom observation") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            TextButton(enabled = custom.isNotBlank(), onClick = { onChange(selected + custom.trim()); custom = "" }) { Text("Add to this log") }
+                    item("custom-toggle") {
+                        TextButton(onClick = { if (showCustom) focus.clearFocus(); showCustom = !showCustom }) {
+                            Text(if (showCustom) "Close custom observation" else "Add your own observation")
                         }
+                    }
+                    if (showCustom) {
+                        item("custom-field") {
+                            OutlinedTextField(custom, { custom = it.take(80) }, label = { Text("Custom observation") },
+                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { submitObservation() }))
+                        }
+                        item("custom-submit") {
+                            TextButton(enabled = custom.isNotBlank(), onClick = { submitObservation() },
+                                modifier = Modifier.testTag("save-custom-observation")) { Text("Add to this log") }
+                        }
+                    }
+                    item("observation-note") {
                         if (sourceError) Text("Could not open the source. A browser is needed to view it.")
                         Text("Groups help you find words; they do not diagnose you or assign a cause. Overlapping observations are saved once. Unchecked does not mean absent.", style = MaterialTheme.typography.bodySmall)
                     }

@@ -2,6 +2,7 @@ package com.lilyly.app
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -34,6 +35,24 @@ fun removeReadingSession(book:LibraryBook,id:String):LibraryBook {
     val session=book.sessions.firstOrNull {it.id==id} ?: return book
     return book.copy(readingSeconds=(book.readingSeconds-session.seconds).coerceAtLeast(0),sessions=book.sessions.filterNot {it.id==id})
 }
+internal enum class ReadingWindow(val label: String, val days: Long?) {
+    ALL("All time", null), WEEK("7 days", 7), MONTH("30 days", 30)
+}
+internal data class DatedReadingRow(val book: LibraryBook, val session: ReadingSession, val started: OffsetDateTime)
+internal fun readingHistoryRows(
+    books: List<LibraryBook>, today: LocalDate, window: ReadingWindow = ReadingWindow.ALL, bookId: String? = null
+): List<DatedReadingRow> {
+    val first = window.days?.let { today.minusDays(it - 1) }
+    return books.asSequence().filter { bookId == null || it.id == bookId }.flatMap { book ->
+        book.sessions.asSequence().mapNotNull { session ->
+            val start = runCatching { OffsetDateTime.parse(session.startedAt) }.getOrNull() ?: return@mapNotNull null
+            val date = start.toLocalDate()
+            if (session.seconds <= 0 || (first != null && (date < first || date > today))) null
+            else DatedReadingRow(book, session, start)
+        }
+    }.sortedByDescending { it.started.toInstant() }.toList()
+}
+
 fun readingDuration(seconds:Long):String {
     val value=seconds.coerceAtLeast(0)
     return when {value<60 -> "$value sec";value<3600 -> "${value/60} min";else -> "${value/3600} hr ${value%3600/60} min"}

@@ -3,6 +3,7 @@ package com.lilyly.app
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -31,9 +32,10 @@ class SymptomBrowserJourneyTest {
         rule.onNodeWithText("Add your own observation").performClick()
         rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Custom observation"))
         rule.onNodeWithText("Custom observation").performTextInput("My personal observation")
-        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Add to this log"))
-        rule.onNodeWithText("Add to this log").performClick()
-        rule.onNodeWithText("Done · 3 selected").performClick()
+        rule.onNodeWithTag("symptom-browser").performScrollToNode(hasTestTag("save-custom-observation"))
+        rule.onNodeWithTag("save-custom-observation").assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Done · 3 selected").assertIsDisplayed().performClick()
         rule.onNodeWithText("Save check-in").performClick()
         rule.runOnIdle {
             assertTrue(AppStore(rule.activity).mentalCheckIns.any { it.feelings.containsAll(setOf("Mental reviewing", "Moving or speaking slowly", "My personal observation")) })

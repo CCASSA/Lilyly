@@ -10,11 +10,45 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneOffset
 @RunWith(AndroidJUnit4::class)
 class ReadingHistoryJourneyTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
     private var previous=emptyMap<String,String>()
     @org.junit.After fun restoreFixture() {if(previous.isNotEmpty())rule.runOnUiThread {SecurePreferences(rule.activity).writeBatch(previous)}}
+    @Test fun timeAndBookFiltersNarrowTheListWithoutDiscardingSessions() {
+        rule.runOnUiThread {
+            val secure = SecurePreferences(rule.activity)
+            previous = mapOf("books" to secure.get("books", "[]"))
+            secure.writeBatch(mapOf("books" to "[]"))
+            val store = AppStore(rule.activity)
+            fun seed(id: String, title: String, ago: Long, seconds: Long) {
+                val stamp = LocalDate.now().minusDays(ago).atTime(10, 0).atOffset(ZoneOffset.UTC)
+                val session = ReadingSession(startedAt = stamp.toString(), endedAt = stamp.plusSeconds(seconds).toString(),
+                    seconds = seconds, firstPosition = 0, lastPosition = 1)
+                store.saveBook(keepReadingSession(LibraryBook(id=id,title=title,format="PDF",units=4), session))
+            }
+            seed("old-filter-book", "An older book", 12, 600)
+            seed("new-filter-book", "A recent book", 2, 720)
+            rule.activity.setContent { LilylyTheme(true) { ReadingHistoryScreen(store, {}, { _, _ -> }) } }
+        }
+        val list = rule.onNodeWithTag("reading-history")
+        list.performScrollToNode(hasText("7 days"))
+        rule.onNodeWithText("7 days").performClick()
+        list.performScrollToNode(hasText("1 recorded session in this view"))
+        rule.onNodeWithText("1 recorded session in this view").assertIsDisplayed()
+        list.performScrollToNode(hasText("All books"))
+        rule.onNodeWithText("All books").performClick()
+        rule.onNodeWithText("An older book").performClick()
+        list.performScrollToNode(hasText("No sessions match these filters."))
+        rule.onNodeWithText("No sessions match these filters.").assertIsDisplayed()
+        list.performScrollToNode(hasText("Clear filters"))
+        rule.onNodeWithText("Clear filters").performClick()
+        list.performScrollToNode(hasText("Time among your saved books"))
+        rule.onNodeWithText("Time among your saved books").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(2, AppStore(rule.activity).books.sumOf { it.sessions.size }) }
+    }
     @Test fun datedSessionsKeepLegacyTimeAndOpenTheirRecordedPlace() {
         var opened=""
         rule.runOnUiThread {
