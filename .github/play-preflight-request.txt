@@ -1,1 +1,1 @@
-0.80 release candidate sources: verify installed production split and compiled backup policy on a local emulator only. No publishing.
+0.80 production emulator preflight: validate split installation and packaged offline backup policy.
