@@ -98,7 +98,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         OutlinedButton(onClick = { browseSymptoms = true }, modifier = Modifier.fillMaxWidth()) { Text("Browse symptoms · ${log.selections.size} selected") }
                         Text("Periods, pregnancy, after birth, menopause, pelvic health and more.", style = MaterialTheme.typography.bodySmall)
                         ObservationCareNote(log.selections)
-                        ReproductiveCareNote(log.selections,store.cyclePreferences.mode=="Pregnancy")
+                        if(!browseSymptoms) ReproductiveCareNote(log.selections,store.cyclePreferences.mode=="Pregnancy")
                     }
 
                     item {

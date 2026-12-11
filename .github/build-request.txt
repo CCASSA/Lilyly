@@ -1,1 +1,1 @@
-0.56 deliberate validation: research-grounded inclusive reproductive symptom catalog and pregnancy logging shortcut
+0.57 deliberate validation: show care guidance once and improve IME navigation for share attribution
