@@ -1,5 +1,6 @@
 package com.lilyly.app
 
+import android.app.DatePickerDialog
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -203,13 +205,31 @@ internal fun CycleSettingsSheet(store: AppStore, onClose: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(store.cyclePreferences.mode) }
     var contraception by rememberSaveable { mutableStateOf(store.cyclePreferences.contraception) }
     var history by rememberSaveable { mutableStateOf(store.cyclePreferences.useHistory) }
+    var dueDate by rememberSaveable { mutableStateOf(store.cyclePreferences.pregnancyDueDate) }
+    val context = LocalContext.current
+    val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        LazyColumn(Modifier.padding(horizontal = 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().testTag("cycle-settings"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text("Your rhythm, your settings", style = MaterialTheme.typography.headlineSmall) }
             item {
                 Text("Mode")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Cycle", "Trying to conceive", "Pregnancy").forEach { FilterChip(mode == it, { mode = it }, label = { Text(it) }) } }
                 Text("Pregnancy pauses predictions. Trying to conceive uses the same uncertain fertility estimates; it does not confirm ovulation.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (mode == "Pregnancy") item {
+                Text("Pregnancy due date", style = MaterialTheme.typography.titleMedium)
+                Text("Optional. Save a date you already know. Lilyly does not calculate a due date from your logs or test results.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = {
+                    val selected = storedDueDate(dueDate) ?: LocalDate.now()
+                    DatePickerDialog(context, { _, y, m, d ->
+                        dueDate = LocalDate.of(y, m + 1, d).toString()
+                    }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
+                        datePicker.minDate = LocalDate.of(1900, 1, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        datePicker.maxDate = LocalDate.of(2100, 12, 31).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    }.show()
+                }) { Text(storedDueDate(dueDate)?.let { "Change due date · ${it.format(dateFormat)}" } ?: "Set a due date") }
+                if (dueDate.isNotEmpty()) TextButton(onClick = { dueDate = "" }) { Text("Clear due date") }
+                Text("The date stays private in Cycle and is hidden in other modes.", style = MaterialTheme.typography.bodySmall)
             }
             item {
                 Text("Contraception context")
@@ -225,7 +245,7 @@ internal fun CycleSettingsSheet(store: AppStore, onClose: () -> Unit) {
             item { DayStepper("Premenstrual reminder window", pms, 1..10) { pms = it } }
             item {
                 Text("These assumptions guide estimates, not medical conclusions. No health data leaves your device for these calculations.", style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { store.updateCyclePreferences(CyclePreferences(length, period, luteal, pms, mode, contraception, history)); onClose() }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Text("Save settings") }
+                Button(onClick = { store.updateCyclePreferences(CyclePreferences(length, period, luteal, pms, mode, contraception, history, dueDate)); onClose() }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Text("Save settings") }
             }
         }
     }

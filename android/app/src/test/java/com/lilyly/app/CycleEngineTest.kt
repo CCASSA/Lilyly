@@ -8,6 +8,15 @@ import org.json.JSONObject
 class CycleEngineTest {
     private val start = LocalDate.of(2026, 9, 1)
     private val prefs = CyclePreferences()
+    @Test fun dueDateIsExplicitAndVisibleOnlyInPregnancyMode() {
+        val date = start.plusDays(100)
+        val pregnancy = prefs.copy(mode = "Pregnancy", pregnancyDueDate = date.toString())
+        assertEquals(date, pregnancy.visibleDueDate())
+        assertNull(pregnancy.copy(mode = "Cycle").visibleDueDate())
+        assertNull(pregnancy.copy(pregnancyDueDate = "2026-02-30").visibleDueDate())
+        assertNull(pregnancy.copy(pregnancyDueDate = "").visibleDueDate())
+        assertNull(cycleDayState(start, cyclePattern(listOf(start), pregnancy), pregnancy).day)
+    }
     @Test fun missingBleedingDaysDoNotBecomeExtraPeriods() {
         val pattern = cyclePattern(listOf(start, start.plusDays(2), start.plusDays(4), start.plusDays(29)), prefs)
         assertEquals(listOf(start, start.plusDays(29)), pattern.starts)

@@ -356,7 +356,8 @@ class AppStore(context: Context) {
                 lutealLength = c.optInt("lutealLength", 14).coerceIn(10, 18),
                 pmsDays = c.optInt("pmsDays", 5).coerceIn(1, 10),
                 mode = c.optString("mode", "Cycle"), contraception = c.optString("contraception", "None"),
-                useHistory = c.optBoolean("useHistory", true)
+                useHistory = c.optBoolean("useHistory", true),
+                pregnancyDueDate = storedDueDate(c.optString("pregnancyDueDate"))?.toString().orEmpty()
             )
             val covers=settings.optJSONObject("notebookCovers") ?: JSONObject()
             notebookCovers=covers.keys().asSequence().associateWith {covers.getString(it)}
@@ -403,7 +404,8 @@ class AppStore(context: Context) {
     private fun saveSettings() = secure.put("settings", JSONObject().put("tarotSpreads",tarotSpreadsJson(tarotSpreads)).put("darkTheme", darkTheme).put("themeName",themeName).put("typeStyle",typeStyle).put("hemisphere", hemisphere).put("safetyPlan", safetyPlan).put("mentalProfile", mentalProfile).put("notebookCovers",JSONObject(notebookCovers)).put("greetingName",greetingName).put("homeSections",JSONArray(homeSections.toList())).put("daySections",JSONArray(daySections.toList())).put("soundtracks",JSONObject(soundtracks)).put("insightData",JSONArray(insightData.toList())).put("insightDays",insightDays)
         .put("cyclePreferences", JSONObject().put("length", cyclePreferences.length).put("periodLength", cyclePreferences.periodLength)
             .put("lutealLength", cyclePreferences.lutealLength).put("pmsDays", cyclePreferences.pmsDays)
-            .put("mode", cyclePreferences.mode).put("contraception", cyclePreferences.contraception).put("useHistory", cyclePreferences.useHistory)).toString())
+            .put("mode", cyclePreferences.mode).put("contraception", cyclePreferences.contraception).put("useHistory", cyclePreferences.useHistory)
+            .put("pregnancyDueDate", cyclePreferences.pregnancyDueDate)).toString())
     private fun saveJournal() = saveArray("journal", journalEntries.map { it.toJson() })
     private fun saveCycle() = saveArray("cycle", cycleLogs.map { it.toJson() })
     private fun saveMental() = saveArray("mental", mentalCheckIns.map { it.toJson() })

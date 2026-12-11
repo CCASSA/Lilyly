@@ -45,6 +45,36 @@ class CycleJourneyTest {
         }
     }
 
+    @Test fun pregnancyModeShowsOnlyTheSavedDateAndAllowsClearingIt() {
+        val date = LocalDate.of(2027, 3, 24)
+        lateinit var before: CyclePreferences
+        rule.runOnUiThread {
+            val store = AppStore(rule.activity)
+            before = store.cyclePreferences
+            store.updateCyclePreferences(before.copy(mode = "Pregnancy", pregnancyDueDate = date.toString()))
+            rule.activity.setContent { LilylyTheme(true) { CycleScreen(AppStore(rule.activity)) } }
+        }
+        try {
+            val display = "Saved due date · " + date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))
+            rule.onNodeWithTag("cycle-screen").performScrollToNode(hasText(display))
+            rule.onNodeWithText(display).assertIsDisplayed()
+            rule.onNodeWithTag("cycle-screen").performScrollToNode(hasContentDescription("Cycle settings"))
+            rule.onNodeWithContentDescription("Cycle settings").performClick()
+            rule.onNodeWithTag("cycle-settings").performScrollToNode(hasText("Clear due date"))
+            rule.onNodeWithText("Clear due date").performClick()
+            rule.onNodeWithTag("cycle-settings").performScrollToNode(hasText("Save settings"))
+            rule.onNodeWithText("Save settings").performClick()
+            rule.onNodeWithTag("cycle-screen").performScrollToNode(hasText("Add a due date (optional)"))
+            rule.onNodeWithText("Add a due date (optional)").assertIsDisplayed()
+            rule.runOnIdle {
+                val prefs = AppStore(rule.activity).cyclePreferences
+                assertTrue(prefs.mode == "Pregnancy" && prefs.pregnancyDueDate.isEmpty())
+            }
+        } finally {
+            rule.runOnUiThread { AppStore(rule.activity).updateCyclePreferences(before) }
+        }
+    }
+
     @Test fun sanctuaryAndScrapbookPersistTogether() {
         rule.onNodeWithText("Sanctuary", useUnmergedTree = true).performClick()
         rule.onNodeWithText("Calm").performClick()

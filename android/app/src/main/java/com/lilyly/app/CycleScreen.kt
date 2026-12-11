@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -69,7 +70,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     val selected = LocalDate.parse(selectedText)
     val prefs = store.cyclePreferences
     val pattern = cyclePatternFromLogs(store.cycleLogs, prefs, today)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("cycle-screen"), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -80,6 +81,15 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
             }
             TextButton(onClick={history=true}) {Text("Cycle history")}
             CycleWheel(today, pattern, prefs) { selectedText = today.toString(); editing = true }
+            if (prefs.mode == "Pregnancy") {
+                val savedDueDate = prefs.visibleDueDate()
+                if (savedDueDate != null) {
+                    Text("Saved due date · ${savedDueDate.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}",
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                } else {
+                    TextButton(onClick = { settings = true }) { Text("Add a due date (optional)") }
+                }
+            }
             Text(when {
                 prefs.mode == "Pregnancy" -> "Cycle predictions are paused. Your daily body journal stays open."
                 pattern.starts.isEmpty() -> "Begin with your last period. A little history helps this garden grow."

@@ -12,8 +12,15 @@ data class CyclePreferences(
     val pmsDays: Int = 5,
     val mode: String = "Cycle",
     val contraception: String = "None",
-    val useHistory: Boolean = true
+    val useHistory: Boolean = true,
+    val pregnancyDueDate: String = ""
 )
+
+internal fun storedDueDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }
+    .getOrNull()?.takeIf { it.year in 1900..2100 }
+
+internal fun CyclePreferences.visibleDueDate(): LocalDate? =
+    if (mode == "Pregnancy") storedDueDate(pregnancyDueDate) else null
 
 data class CyclePattern(val starts: List<LocalDate>, val length: Int, val irregular: Boolean, val samples: Int)
 
