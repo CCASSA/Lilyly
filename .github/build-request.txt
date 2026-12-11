@@ -1,1 +1,1 @@
-0.77 deliberate validation: user-entered fixed-day medication intervals without rewriting records
+0.78 deliberate validation: existing reproductive guidance is visible at selection without scrolling

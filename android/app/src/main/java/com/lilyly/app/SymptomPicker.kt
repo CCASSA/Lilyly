@@ -42,6 +42,9 @@ internal fun SymptomPicker(
     var custom by rememberSaveable { mutableStateOf("") }
     var showCustom by rememberSaveable { mutableStateOf(false) }
     var sourceError by remember { mutableStateOf(false) }
+    var showCareGuidance by rememberSaveable { mutableStateOf(false) }
+    var newlyTriggeredCare by remember { mutableStateOf(emptyList<String>()) }
+    val careMessages = if(showReproductiveCare) reproductiveCareMessages(selected,pregnancyContext) else emptyList()
     val uri = LocalUriHandler.current
     val language=observationLanguage()
     val known = remember(groups) { groups.flatMap { it.choices }.toSet() }
@@ -57,15 +60,26 @@ internal fun SymptomPicker(
         val label=language.label(value)
         return if(value in ambiguousLabels && label!=value) "$label ($value)" else label
     }
-    fun toggle(value: String) { onChange(if (value in selected) selected - value else selected + value) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
                 val focus = LocalFocusManager.current
+                fun changeSelection(next: Set<String>) {
+                    if (showReproductiveCare) {
+                        val newlyTriggered = reproductiveCareMessages(next,pregnancyContext).filterNot { it in careMessages }
+                        if (newlyTriggered.isNotEmpty()) {
+                            focus.clearFocus()
+                            newlyTriggeredCare = newlyTriggered
+                            showCareGuidance = true
+                        }
+                    }
+                    onChange(next)
+                }
+                fun toggle(value: String) { changeSelection(if (value in selected) selected - value else selected + value) }
                 fun submitObservation() {
                     val label = custom.trim()
                     if (label.isEmpty()) return
-                    onChange(selected + label)
+                    changeSelection(selected + label)
                     focus.clearFocus()
                     custom = ""
                     showCustom = false
@@ -100,9 +114,6 @@ internal fun SymptomPicker(
                     }, label = { Text("Selected (${selected.size})") })
                 }
                 LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if(showReproductiveCare && reproductiveCareMessages(selected,pregnancyContext).isNotEmpty()) item("reproductive-care") {
-                        ReproductiveCareNote(selected,pregnancyContext)
-                    }
                     if(showReproductiveCare && activeQuery.isEmpty() && tab=="browse") item("reproductive-intro") {
                         Text("Any group is available whether or not you bleed, are pregnant, have a uterus, or have a diagnosis. Search or add your own words.",style=MaterialTheme.typography.bodySmall)
                     }
@@ -178,9 +189,23 @@ internal fun SymptomPicker(
                         Text("Groups help you find words; they do not diagnose you or assign a cause. Overlapping observations are saved once. Unchecked does not mean absent.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                if(careMessages.isNotEmpty()) {
+                    TextButton(onClick = {
+                        focus.clearFocus()
+                        newlyTriggeredCare = emptyList()
+                        showCareGuidance = true
+                    }, modifier = Modifier.fillMaxWidth()) { Text("View care guidance") }
+                }
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Done · ${selected.size} selected") }
                 Text("Return to your log, then tap Save to keep your changes.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 8.dp))
             }
+        }
+    }
+    if(showCareGuidance && careMessages.isNotEmpty()) {
+        val messages = newlyTriggeredCare.filter { it in careMessages }.ifEmpty { careMessages }
+        ReproductiveCareDialog(messages) {
+            showCareGuidance = false
+            newlyTriggeredCare = emptyList()
         }
     }
 }

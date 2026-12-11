@@ -6,6 +6,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -196,8 +197,12 @@ class SymptomBrowserJourneyTest {
             search.performImeAction()
             browser.performScrollToNode(hasText("Baby moving less than usual"))
             rule.onAllNodesWithText("Baby moving less than usual").onFirst().performClick()
-            browser.performScrollToIndex(0)
-            rule.onNodeWithText("contact your maternity team",substring=true).assertExists()
+            rule.onNodeWithTag("reproductive-care-dialog").assertIsDisplayed()
+            rule.onNodeWithText("contact your maternity team",substring=true).assertIsDisplayed()
+            rule.onNodeWithText("Back to checklist").performClick()
+            rule.onNodeWithText("View care guidance").assertIsDisplayed().performClick()
+            rule.onNodeWithText("contact your maternity team",substring=true).assertIsDisplayed()
+            rule.onNodeWithText("Back to checklist").performClick()
             rule.onNodeWithText("Done · 3 selected").performClick()
             rule.onNodeWithText("Save this day").performClick()
             rule.runOnUiThread {
@@ -207,6 +212,49 @@ class SymptomBrowserJourneyTest {
                 assertEquals(setOf("My own previous words","Excess saliva","Baby moving less than usual"),log.selections)
                 assertEquals("Pregnancy",reloaded.cyclePreferences.mode)
             }
+        } finally {
+            rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}
+        }
+    }
+    @Test fun careGuidanceShowsWithoutScrollingAfterSelectingAtLargeTextButNotAfterPinning() {
+        val day = LocalDate.now()
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("cycle" to secure.get("cycle","[]"),"settings" to secure.get("settings","{}"))
+                secure.writeBatch(mapOf("cycle" to "[]","settings" to "{}"))
+                val store=AppStore(rule.activity)
+                store.updateCyclePreferences(CyclePreferences(mode="Pregnancy"))
+                rule.activity.setContent {
+                    val normal=LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(normal.density, fontScale=2f)) {
+                        LilylyTheme(true) { DailyLogSheet(store,day,{},openSymptoms=true) }
+                    }
+                }
+            }
+            val search = rule.onNodeWithText("Search symptoms or groups")
+            val browser = rule.onNodeWithTag("symptom-browser")
+            val careDialog = rule.onNodeWithTag("reproductive-care-dialog")
+            search.performTextInput("ptyalism")
+            search.performImeAction()
+            browser.performScrollToNode(hasText("Excess saliva"))
+            rule.onAllNodesWithText("Excess saliva").onFirst().performClick()
+            careDialog.assertDoesNotExist()
+            search.performTextReplacement("reduced fetal movement")
+            search.performImeAction()
+            val label = "Baby moving less than usual"
+            browser.performScrollToNode(hasContentDescription("Pin $label"))
+            rule.onAllNodesWithContentDescription("Pin $label").onFirst().performClick()
+            careDialog.assertDoesNotExist()
+            rule.onAllNodesWithText(label).onFirst().assertIsOff().performClick()
+            // No scrolling, search or tab changes after the selection.
+            careDialog.assertIsDisplayed()
+            rule.onNodeWithText("contact your maternity team",substring=true).assertIsDisplayed()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion,LiveRegionMode.Polite))
+            rule.onNodeWithText("Back to checklist").assertIsDisplayed().performClick()
+            rule.onNodeWithText("View care guidance").assertIsDisplayed()
+            rule.runOnIdle { assertTrue(AppStore(rule.activity).cycleLogs.isEmpty()) }
         } finally {
             rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}
         }

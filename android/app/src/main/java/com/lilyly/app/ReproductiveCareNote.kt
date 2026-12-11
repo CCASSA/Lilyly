@@ -1,8 +1,22 @@
 package com.lilyly.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 
 private val movementOrFluid = setOf("Baby moving less than usual","Baby's usual movement pattern changed",
     "No baby movements when usually felt","Watery fluid leaking in pregnancy","Sudden gush of fluid in pregnancy",
@@ -30,4 +44,23 @@ internal fun ReproductiveCareNote(selected: Set<String>, pregnancyContext: Boole
     reproductiveCareMessages(selected,pregnancyContext).forEach {message ->
         Text(message,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
     }
+}
+
+/** Reveals existing guidance immediately without changing when it applies or how records are saved. */
+@Composable
+internal fun ReproductiveCareDialog(messages: List<String>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(dismissOnClickOutside = false),
+        modifier = Modifier.testTag("reproductive-care-dialog"),
+        title = { Text("Care guidance", Modifier.semantics { heading() }) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                messages.forEach { message ->
+                    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Back to checklist") } }
+    )
 }
