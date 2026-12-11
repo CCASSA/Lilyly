@@ -5,6 +5,32 @@ import org.junit.Test
 import java.time.*
 
 class LunarAlmanacTest {
+    @Test fun publishedFullMoonFallsOnTheFollowingDayInNamibia() {
+        val feb = LocalDate.of(2026, 2, 1)
+        assertEquals(LunarTurn(feb, "Full moon", LocalTime.of(22, 9)),
+            lunarTurns(feb, feb.plusDays(1), ZoneOffset.UTC).single())
+        val namibia = ZoneId.of("Africa/Windhoek")
+        assertTrue(lunarTurns(feb, feb.plusDays(1), namibia).isEmpty())
+        assertEquals(LunarTurn(feb.plusDays(1), "Full moon", LocalTime.of(0, 9)),
+            lunarTurns(feb.plusDays(1), feb.plusDays(2), namibia).single())
+        assertEquals(.5, lunarFraction(Instant.parse("2026-02-01T22:09:00Z")), 0.0)
+    }
+    @Test fun publishedTimesUseDstAndDoNotDependOnHemispherePreference() {
+        val date = LocalDate.of(2026, 3, 1)
+        val events = lunarTurns(date, date.plusMonths(1), ZoneId.of("America/New_York"))
+        assertEquals(LunarTurn(date.withDayOfMonth(3), "Full moon", LocalTime.of(6, 38)), events.first())
+        assertEquals(LunarTurn(date.withDayOfMonth(18), "New moon", LocalTime.of(21, 23)), events[2])
+    }
+    @Test fun offlinePublishedTableIsCompleteAndFallbackHasNoInventedExactTime() {
+        assertEquals(643, OfflineMoonPhases.all.size)
+        assertTrue(OfflineMoonPhases.all.zipWithNext().all { (a,b) ->
+            b.index == (a.index+1)%4 && Duration.between(a.instant,b.instant).toHours() in 140L..211L
+        })
+        val date = LocalDate.of(2037, 1, 1)
+        assertTrue(lunarTurns(date, date.plusMonths(1), ZoneOffset.UTC).let {
+            it.isNotEmpty() && it.all { event -> event.localTime == null }
+        })
+    }
     @Test fun referenceNewMoonFallsOnDifferentLocalDates() {
         val from=LocalDate.of(2000,1,6)
         val utc=lunarTurns(from,from.plusDays(2),ZoneOffset.UTC).single()

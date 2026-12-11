@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.57.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.60.
 
 ## Current gaps to close
 
@@ -11,7 +11,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, a dated method-change timeline, user-entered due dates, a private pregnancy notebook, phase comparisons and searchable reproductive observations across life stages | Further pregnancy/TTC accessibility, independent clinical review of checklist wording, localization, better estimate uncertainty handling and separate review of how documented context can qualify estimates |
 | Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, connected goals, and appointment date/time with optional private-title calendar drafts | Richer practice management, optional local appointment reminders, deeper longitudinal review and reviewed educational content |
 | Medication | Scheduled/PRN records, weekday schedules, private reminders, dated manual count and refill history | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
-| Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, selectable reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
+| Creative journal | Notebooks, covers, templates, movable elements and layer controls, photos, ink, context and legacy music cards, reading-copy PDFs, single-canvas PNG and selected multi-page scrapbook PDF export | Richer decorations and composition tools, large-canvas performance and further handwriting/stylus polish |
 | Tarot and witchcraft | Visual deck, personal spreads up to twelve positions with a larger card view, reading history, journal links, ritual records | Richer original/licensed card art, freeform spatial spreads, expanded reviewed references and personal correspondences |
 | Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, daily threads, basic EPUB emphasis and exact-word highlighting | Richer EPUB layout, larger-library/performance checks and reading insights |
 | Moon | Browsable local lunar calendar, upcoming estimates, moon pages, day threads and seasonal dates | Ephemeris accuracy review, broader accessibility and physical-device validation |
@@ -40,6 +40,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.54](https://github.com/CCASSA/Lilyly/actions/runs/48719511393): private pregnancy notebook and reachable therapy reflection controls; 52 Android journeys.
 - [0.55](https://github.com/CCASSA/Lilyly/actions/runs/48721812894): monthly waking-temperature and home-test history.
 - [0.57](https://github.com/CCASSA/Lilyly/actions/runs/48725132263): 212 additional reproductive observations, plain-language aliases, immediate care messages and pregnancy shortcut; 54 Android journeys.
+- [0.60](https://github.com/CCASSA/Lilyly/actions/runs/48730365099): scrapbook layering tools and visual PDF for up to 12 selected saved pages; 56 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import java.time.*
@@ -52,26 +53,36 @@ private fun MoonDisc(fraction: Double, southern: Boolean, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MagicalCalendarScreen(store: AppStore, initialDate:String?, onBack:()->Unit, onDay:(String)->Unit, onJournal:(String)->Unit) {
+fun MagicalCalendarScreen(store: AppStore, initialDate:String?, onBack:()->Unit, onDay:(String)->Unit, onJournal:(String)->Unit, zone:ZoneId = ZoneId.systemDefault()) {
     BackHandler(onBack=onBack)
-    val zone=ZoneId.systemDefault()
     val today=LocalDate.now(zone)
     var dateText by rememberSaveable { mutableStateOf(initialDate ?: today.toString()) }
     val date=LocalDate.parse(dateText)
     val month=YearMonth.from(date)
     val locale=Locale.getDefault()
+    val dateFormat=DateTimeFormatter.ofPattern("d MMM",locale)
+    val timeFormat=DateTimeFormatter.ofPattern(
+        if (android.text.format.DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm a",
+        locale
+    )
     val firstDay=WeekFields.of(locale).firstDayOfWeek
     val start=month.atDay(1)
     val blanks=Math.floorMod(start.dayOfWeek.value-firstDay.value,7)
     val turns=remember(month,zone) { lunarTurns(start,month.plusMonths(1).atDay(1),zone).associateBy { it.date } }
     val upcoming=remember(date,zone) { lunarTurns(date.plusDays(1),date.plusDays(34),zone).take(4) }
     val sabbat=nextSabbat(store.hemisphere,date)
-    val label=moonPhaseName(date.atTime(12,0),zone)
+    val selectedTurn=turns[date]
+    val appearanceTime=date.atTime(selectedTurn?.localTime ?: LocalTime.NOON)
+    val label=selectedTurn?.phase ?: moonPhaseName(appearanceTime,zone)
     Scaffold(topBar={TopAppBar(title={Text("Magical calendar")},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}})}) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("moon-almanac"),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item { Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                MoonDisc(lunarFraction(date.atTime(12,0).atZone(zone).toInstant()),store.hemisphere=="Southern",Modifier.size(80.dp))
-                Column { Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM",locale))); Text(label,style=MaterialTheme.typography.headlineSmall) }
+                MoonDisc(lunarFraction(appearanceTime.atZone(zone).toInstant()),store.hemisphere=="Southern",Modifier.size(80.dp))
+                Column {
+                    Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM",locale)))
+                    Text(label,style=MaterialTheme.typography.headlineSmall)
+                    selectedTurn?.let { Text(it.localTime?.format(timeFormat) ?: "Estimated date") }
+                }
             } }
             item { Row(verticalAlignment=Alignment.CenterVertically) {
                 IconButton(onClick={dateText=date.minusMonths(1).toString()}) {Icon(Icons.Default.ChevronLeft,"Previous month")}
@@ -85,11 +96,14 @@ fun MagicalCalendarScreen(store: AppStore, initialDate:String?, onBack:()->Unit,
                     if(number !in 1..month.lengthOfMonth()) Spacer(Modifier.weight(1f))
                     else {
                         val day=month.atDay(number)
-                        val turn=turns[day]?.phase
+                        val turn=turns[day]
                         val selectedDay=day==date
                         val bg=if(selectedDay) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent
                         Column(Modifier.weight(1f).heightIn(min=48.dp).background(bg,CircleShape).clickable {dateText=day.toString()}.semantics {
-                            selected=selectedDay;contentDescription=listOfNotNull(day.toString(),if(day==today) "Today" else null,turn).joinToString(", ")
+                            selected=selectedDay;contentDescription=listOfNotNull(
+                                day.toString(),if(day==today) "Today" else null,turn?.phase,
+                                turn?.let { it.localTime?.format(timeFormat) ?: "Estimated date" }
+                            ).joinToString(", ")
                         },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                             Text(number.toString(),color=if(selectedDay) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                             if(turn!=null) Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary,CircleShape))
@@ -97,16 +111,21 @@ fun MagicalCalendarScreen(store: AppStore, initialDate:String?, onBack:()->Unit,
                     }
                 }
             } }
-            item { Text("Dots mark estimated phase changes. Dates use "+zone.id+".",style=MaterialTheme.typography.bodySmall)
+            item { Text("Dots mark the four main moon phases. Dates and times use "+zone.id+".",style=MaterialTheme.typography.bodySmall)
                 Row {TextButton(onClick={dateText=today.toString()}) {Text("Today")}; TextButton(onClick={onDay(dateText)}) {Text("Open this day’s threads")} }
             }
             item { FilledTonalButton(onClick={onJournal(dateText)}) { Text("Begin a moon page") } }
             item { Text("Next moons",style=MaterialTheme.typography.headlineSmall)
-                upcoming.forEach { event -> TextButton(onClick={dateText=event.date.toString()}) {Text(event.date.format(DateTimeFormatter.ofPattern("d MMM",locale))+"  ·  "+event.phase)} }
+                upcoming.forEach { event ->
+                    TextButton(onClick={dateText=event.date.toString()}) {
+                        Text(event.date.format(dateFormat)+"  ·  "+event.phase+"  ·  "+
+                            (event.localTime?.format(timeFormat) ?: "Estimated date"))
+                    }
+                }
             }
             item { HorizontalDivider();Spacer(Modifier.height(12.dp));Text("Wheel of the Year · "+store.hemisphere,style=MaterialTheme.typography.titleMedium)
                 Text("Next: "+sabbat.first+" · "+sabbat.second)
-                Text("Moon dates follow an approximate repeating cycle. The illustration uses your hemisphere setting; the angle in your sky can differ.",style=MaterialTheme.typography.bodySmall)
+                Text("Timed phases use U.S. Naval Observatory tables (2024–2036 Universal Time). Outside that range, dates are estimates. The moon illustration is approximate and doesn't show local visibility.",style=MaterialTheme.typography.bodySmall)
             }
         }
     }

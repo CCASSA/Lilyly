@@ -8,10 +8,27 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class LunarCalendarJourneyTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    @Test fun timedPhaseUsesLocalDateAndIsDiscoverableOnTheCalendar() {
+        rule.runOnUiThread {
+            val store=AppStore(rule.activity)
+            rule.activity.setContent { LilylyTheme(store.darkTheme,store.themeName,store.typeStyle) {
+                MagicalCalendarScreen(store,"2026-02-01",onBack={},onDay={},onJournal={},
+                    zone=ZoneId.of("Africa/Windhoek"))
+            } }
+        }
+        val localFullMoon=hasContentDescription("2026-02-02",substring=true)
+            .and(hasContentDescription("Full moon",substring=true))
+        rule.onNodeWithTag("moon-almanac").performScrollToNode(localFullMoon)
+        rule.onNode(localFullMoon).performClick().assertIsSelected()
+        val time=hasText("00:09").or(hasText("12:09",substring=true))
+        rule.onNodeWithTag("moon-almanac").performScrollToNode(time)
+        rule.onNode(time).assertIsDisplayed()
+    }
     @Test fun leapMonthSelectionOpensExactDay() {
         var opened=""
         rule.runOnUiThread {
