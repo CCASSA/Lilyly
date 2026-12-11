@@ -170,7 +170,8 @@ private fun MentalCheckInTab(store: AppStore) {
         onChange = { check = check.copy(feelings = it); saved = false }, onClose = { browseSymptoms = false },
         recent = recentObservationLabels(store.mentalCheckIns.mapNotNull { row ->
             runCatching {java.time.LocalDate.parse(row.dateTime.take(10))}.getOrNull()?.let {it to row.feelings}
-        },java.time.LocalDate.now()),catalog="sanctuary")
+        },java.time.LocalDate.now()),catalog="sanctuary", pins=store.pinnedObservations("sanctuary"),
+        onTogglePin={store.toggleObservationPin("sanctuary",it)})
 
 }
 

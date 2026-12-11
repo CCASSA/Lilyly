@@ -32,7 +32,8 @@ internal fun SymptomPicker(
     title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
     onChange: (Set<String>) -> Unit, onClose: () -> Unit,
     showReproductiveCare: Boolean = false, pregnancyContext: Boolean = false,
-    recent: List<String> = emptyList(), catalog: String = ""
+    recent: List<String> = emptyList(), catalog: String = "",
+    pins: List<String> = emptyList(), onTogglePin: ((String) -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
@@ -44,7 +45,7 @@ internal fun SymptomPicker(
     val uri = LocalUriHandler.current
     val language=observationLanguage()
     val known = remember(groups) { groups.flatMap { it.choices }.toSet() }
-    val personal = (previous + selected).filterNot { it in known }.sorted()
+    val personal = (previous + selected + pins).filterNot { it in known }.sorted()
     val allGroups = if (personal.isEmpty()) groups else listOf(TrackingGroup("personal", "Your own observations", "Your saved custom labels and earlier observations.", personal)) + groups
     val matches = remember(allGroups, query, catalog, language) { matchingTrackingGroups(allGroups, query, catalog, language) }
     val ambiguousLabels=remember(language,known,personal) {
@@ -87,6 +88,11 @@ internal fun SymptomPicker(
                         tab="recent"
                         query=""
                     }, label = { Text("Recently logged") })
+                    if(pins.isNotEmpty() || tab=="pinned") FilterChip(tab=="pinned", {
+                        focus.clearFocus()
+                        tab="pinned"
+                        query=""
+                    }, label = { Text("Pinned") })
                     FilterChip(tab=="selected", {
                         focus.clearFocus()
                         tab = "selected"
@@ -102,18 +108,29 @@ internal fun SymptomPicker(
                     }
                     if (tab!="browse") {
                         val filteringRecent=tab=="recent"
-                        val values=(if(filteringRecent) recent else selected.sorted()).filter { language.matches(it,query) }
+                        val filteringPins=tab=="pinned"
+                        val values=(when {
+                            filteringRecent -> recent
+                            filteringPins -> pins
+                            else -> selected.sorted()
+                        }).filter { language.matches(it,query) }
                         if(filteringRecent) item("recent-note") {
                             Text("From your own nearby saved logs (up to 30 days back). Nothing is added unless you select it.",style=MaterialTheme.typography.bodySmall)
+                        }
+                        if(filteringPins) item("pinned-note") {
+                            Text("Pinned shortcuts stay here until you unpin them. Pinning never adds an observation to your log.",style=MaterialTheme.typography.bodySmall)
+                            if(pins.size >= maxObservationPins) Text("Shortcut list full. Unpin something before adding more.",style=MaterialTheme.typography.bodySmall)
                         }
                         if (values.isEmpty()) item {
                             Text(when {
                                 filteringRecent -> "No recently logged observations match."
+                                filteringPins && pins.isEmpty() -> "No pinned observations yet. Use the bookmark beside an observation."
+                                filteringPins -> "No pinned observations match this search."
                                 selected.isEmpty() -> "Nothing selected yet. Open a group or search to begin."
                                 else -> "No selected observations match this search."
                             })
                         }
-                        items(values, key = { "$tab:$it" }) { value -> SymptomCheckRow(visible(value), value in selected) { toggle(value) } }
+                        items(values, key = { "$tab:$it" }) { value -> PinnedSymptomRow(value, visible(value), value in selected, pins, onTogglePin) { toggle(value) } }
                     } else {
                         if (matches.isEmpty()) item { Text("No matching observations. Try another word or add your own below.") }
                         matches.forEach { group ->
@@ -132,7 +149,7 @@ internal fun SymptomPicker(
                                     Text(group.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (group.source.isNotBlank()) TextButton(onClick = { sourceError = runCatching { uri.openUri(group.source) }.isFailure }) { Text("Read source · opens browser") }
                                 }
-                                items(group.choices, key = { "${group.id}:$it" }) { value -> SymptomCheckRow(visible(value), value in selected) { toggle(value) } }
+                                items(group.choices, key = { "${group.id}:$it" }) { value -> PinnedSymptomRow(value, visible(value), value in selected, pins, onTogglePin) { toggle(value) } }
                             }
                             item(key = "divider:${group.id}") { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)) }
                         }
@@ -169,10 +186,33 @@ internal fun SymptomPicker(
 }
 
 @Composable
-private fun SymptomCheckRow(label: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(label, modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
+private fun PinnedSymptomRow(
+    canonical: String, label: String, selected: Boolean, pins: List<String>,
+    togglePin: ((String) -> Unit)?, toggle: () -> Unit
+) {
+    val pinned = canonical in pins
+    SymptomCheckRow(label, selected, toggle, togglePin?.let { pin -> { pin(canonical) } },
+        pinned, validObservationPin(canonical) && (pinned || pins.size < maxObservationPins))
+}
+
+@Composable
+private fun SymptomCheckRow(
+    label: String, checked: Boolean, onToggle: () -> Unit,
+    onPin: (() -> Unit)?, pinned: Boolean, pinEnabled: Boolean
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+                .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = checked, onCheckedChange = null)
+            Text(label, modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (onPin != null) IconButton(enabled = pinEnabled, onClick = onPin) {
+            Icon(if (pinned) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                contentDescription = if (pinned) "Unpin $label" else "Pin $label")
+        }
     }
 }
 

@@ -256,6 +256,19 @@ class AppStore(context: Context) {
     var mentalProfile by mutableStateOf("")
         private set
 
+    private var observationPins by mutableStateOf(emptyMap<String,List<String>>())
+    internal fun pinnedObservations(catalog: String): List<String> = observationPins[catalog].orEmpty()
+    internal fun toggleObservationPin(catalog: String, label: String) {
+        if (catalog !in observationPinCatalogs || !validObservationPin(label)) return
+        val existing = pinnedObservations(catalog)
+        val next = if (label in existing) existing - label else {
+            if (existing.size >= maxObservationPins) return
+            existing + label
+        }
+        observationPins = observationPins + (catalog to next)
+        saveSettings()
+    }
+
     var cyclePreferences by mutableStateOf(CyclePreferences())
         private set
 
@@ -376,6 +389,7 @@ class AppStore(context: Context) {
         runCatching {
             val settings = JSONObject(secure.get("settings", "{}"))
             tarotSpreads=readTarotSpreads(settings)
+            observationPins=readObservationPins(settings.optJSONObject("observationPins"))
             readerAppearance=readReaderAppearance(settings.optJSONObject("readerAppearance"))
             insightData=settings.optJSONArray("insightData")?.let {a -> (0 until a.length()).map {a.getString(it)}.toSet().intersect(insightSources.toSet())} ?: emptySet()
             insightDays=settings.optInt("insightDays",90).takeIf {it in listOf(30,90,365)} ?: 90
@@ -433,6 +447,7 @@ class AppStore(context: Context) {
     }
 
     private fun saveSettings() = secure.put("settings", JSONObject().put("tarotSpreads",tarotSpreadsJson(tarotSpreads)).put("readerAppearance",readerAppearance.toJson()).put("darkTheme", darkTheme).put("themeName",themeName).put("typeStyle",typeStyle).put("hemisphere", hemisphere).put("safetyPlan", safetyPlan).put("mentalProfile", mentalProfile).put("notebookCovers",JSONObject(notebookCovers)).put("greetingName",greetingName).put("homeSections",JSONArray(homeSections.toList())).put("daySections",JSONArray(daySections.toList())).put("soundtracks",JSONObject(soundtracks)).put("insightData",JSONArray(insightData.toList())).put("insightDays",insightDays)
+        .put("observationPins", observationPinsJson(observationPins))
         .put("cyclePreferences", JSONObject().put("length", cyclePreferences.length).put("periodLength", cyclePreferences.periodLength)
             .put("lutealLength", cyclePreferences.lutealLength).put("pmsDays", cyclePreferences.pmsDays)
             .put("mode", cyclePreferences.mode).put("contraception", cyclePreferences.contraception).put("useHistory", cyclePreferences.useHistory)

@@ -1,1 +1,1 @@
-0.75 deliberate validation: searchable, dated symptom history with optional intensity
+0.76 deliberate validation: pinned symptom shortcuts independent of health log selections
