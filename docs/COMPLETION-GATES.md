@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.71.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.72.
 
 ## Current gaps to close
 
@@ -54,6 +54,8 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.70](https://github.com/CCASSA/Lilyly/actions/runs/48762623765): searchable personal correspondences with editable starter tags; 65 Android journeys.
 
 - [0.71](https://github.com/CCASSA/Lilyly/actions/runs/48765065661): pregnancy symptom logging from dated notebook entries at large text sizes; 66 Android journeys.
+
+- [0.72](https://github.com/CCASSA/Lilyly/actions/runs/48769871615): focused daily temperature and home-test fields from history, with explicit save; 67 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

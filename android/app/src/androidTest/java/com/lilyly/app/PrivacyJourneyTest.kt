@@ -6,6 +6,18 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.WindowManager
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -98,5 +110,31 @@ class PrivacyJourneyTest {
             rule.runOnUiThread {AppStore(rule.activity).updatePrivacy(lock=false,screenshots=false)}
             rule.activityRule.scenario.recreate()
         }
+    }
+    @Test fun largeTextLockScreenScrollsToUnlockAndAnnouncesFailedAuthentication() {
+        var requests = 0
+        val feedback = mutableStateOf("")
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val normal = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(normal.density, fontScale = 2f)) {
+                    MaterialTheme {
+                        Box(Modifier.size(width = 240.dp, height = 210.dp)) {
+                            LilylyLockScreen(feedback.value) {
+                                requests++
+                                feedback.value = "Still locked. Try again."
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Your world, kept private")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText("Open Lilyly").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Still locked. Try again.").performScrollTo().assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        rule.runOnIdle { assertEquals(1, requests) }
+        rule.onNodeWithText("Journal",useUnmergedTree=true).assertDoesNotExist()
     }
 }

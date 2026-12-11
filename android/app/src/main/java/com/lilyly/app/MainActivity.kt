@@ -11,13 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -111,15 +106,7 @@ class MainActivity : ComponentActivity() {
                 } else LilylyApp(store, intent.getBooleanExtra("medication",false),openInspiration)
             }
             else LilylyTheme(store.darkTheme, store.themeName, store.typeStyle) {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().padding(30.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text("☾",style=MaterialTheme.typography.displayLarge)
-                        Text("Your world, kept private",style=MaterialTheme.typography.headlineMedium)
-                        Text("Unlock with Android biometrics or your phone's screen lock.",modifier=Modifier.padding(vertical=16.dp))
-                        Button(onClick={authenticate {}},modifier=Modifier.fillMaxWidth()) {Text("Open Lilyly")}
-                        if(authMessage.isNotBlank()) Text(authMessage,modifier=Modifier.padding(top=14.dp))
-                    }
-                }
+                LilylyLockScreen(authMessage) { authenticate {} }
             }
         }
     }

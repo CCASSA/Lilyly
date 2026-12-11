@@ -1,1 +1,1 @@
-0.72 deliberate revalidation: unique selector for the history sheet today action
+0.73 deliberate validation: oversized text and short viewport on the private lock screen
