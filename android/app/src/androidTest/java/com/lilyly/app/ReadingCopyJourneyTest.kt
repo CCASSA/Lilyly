@@ -51,4 +51,29 @@ class ReadingCopyJourneyTest {
         rule.onNodeWithText("Keep private").performClick()
         rule.onNodeWithText("Choose PDF destination").assertDoesNotExist()
     }
+
+    @Test fun customizeReadingCopyExcludesAndReordersWithoutTouchingJournalEntries() {
+        val pages=listOf(
+            JournalEntry(id="one", title="First page"),
+            JournalEntry(id="private", title="Private page"),
+            JournalEntry(id="last", title="Last page")
+        )
+        rule.runOnUiThread {rule.activity.setContent {LilylyTheme(true) {ReadingCopyButton(pages,"Notebook")}}}
+        rule.onNodeWithText("Export reading copy").performClick()
+        rule.onNodeWithText("Choose & reorder pages").performClick()
+        val list=rule.onNodeWithTag("reading-copy-selection")
+        list.performScrollToNode(hasTestTag("include-private"))
+        rule.onNodeWithTag("include-private").performClick()
+        list.performScrollToNode(hasTestTag("earlier-last"))
+        rule.onNodeWithTag("earlier-last").performClick()
+        list.performScrollToIndex(0)
+        rule.onNodeWithText("Export 2 entries. Last page → First page").assertExists()
+        list.performScrollToNode(hasText("Clear selection"))
+        rule.onNodeWithText("Clear selection").performClick()
+        rule.onNodeWithText("Choose PDF destination").assertIsNotEnabled()
+        val selected=selectedReadingCopyEntries(pages,moveReadingCopyEntry(listOf("one","last"),"last",-1) + "outside-view")
+        val retained=readingCopyEntries(readingCopySnapshot(selected))
+        assertEquals(listOf("last","one"),retained.map {it.id})
+        assertEquals(listOf("one","private","last"),pages.map {it.id})
+    }
 }

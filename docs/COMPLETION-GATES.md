@@ -2,14 +2,14 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.44.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.45.
 
 ## Current gaps to close
 
 | Area | Existing foundation | Work still needed before calling the dream complete |
 | --- | --- | --- |
 | Cycle | Wheel, calendar, historical logs, configurable estimates, editable interval history, waking temperatures, optional dated contraception and home test results, explicit period start corrections, an optional user-entered due date, and phase comparisons | Richer pregnancy/TTC experiences, contraception start/stop timelines beyond individual daily logs and better estimate uncertainty handling |
-| Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, and connected goals | Richer practice management, appointment reminders, deeper longitudinal review and reviewed educational content |
+| Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, connected goals, and appointment date/time with optional private-title calendar drafts | Richer practice management, optional local appointment reminders, deeper longitudinal review and reviewed educational content |
 | Medication | Scheduled/PRN records, weekday schedules, private reminders, manual refill tracking | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
 | Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
 | Tarot and witchcraft | Visual deck, personal spreads, reading history, journal links, ritual records | Richer original/licensed card art, freeform/larger spreads, expanded reviewed references and personal correspondences |
@@ -29,6 +29,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.40](https://github.com/CCASSA/Lilyly/actions/runs/48697499448): weekday medication schedule recording, notification timing rules and retention of existing dose logs; 43 Android journeys.
 - [0.43](https://github.com/CCASSA/Lilyly/actions/runs/48702369241): formatted EPUB text and exact-word highlighting with persisted selections.
 - [0.44](https://github.com/CCASSA/Lilyly/actions/runs/48704579672): encrypted recovery of 771 synthetic records, photos and books, with partial attachment rollback; 45 Android journeys.
+- [0.45](https://github.com/CCASSA/Lilyly/actions/runs/48706608689): therapy appointment date/time and neutral calendar draft without session notes; 46 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

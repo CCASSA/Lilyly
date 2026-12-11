@@ -3,8 +3,13 @@ package com.lilyly.app
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,7 +24,10 @@ import java.io.File
 fun ReadingCopyButton(entries:List<JournalEntry>,defaultTitle:String) {
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
-    var show by remember {mutableStateOf(false)}
+    var show by rememberSaveable {mutableStateOf(false)}
+    var customize by rememberSaveable {mutableStateOf(false)}
+    var orderedIds by rememberSaveable {mutableStateOf(arrayListOf<String>())}
+    val chosen = selectedReadingCopyEntries(entries, orderedIds)
     var title by rememberSaveable {mutableStateOf("")}
     var snapshotPath by rememberSaveable {mutableStateOf<String?>(null)}
     var busy by remember {mutableStateOf(false)}
@@ -46,18 +54,55 @@ fun ReadingCopyButton(entries:List<JournalEntry>,defaultTitle:String) {
         }
     }
     Column {
-        TextButton(enabled=entries.isNotEmpty() && !busy && snapshotPath==null,onClick={title=defaultTitle;show=true}) {Text("Export reading copy")}
+        TextButton(enabled=entries.isNotEmpty() && !busy && snapshotPath==null,onClick={title=defaultTitle;orderedIds=ArrayList(entries.map {it.id});customize=false;show=true}) {Text("Export reading copy")}
         if(busy)Text("Preparing your reading copy…",style=MaterialTheme.typography.bodySmall)
         if(message.isNotBlank())Text(message,style=MaterialTheme.typography.bodySmall)
     }
-    if(show)AlertDialog(onDismissRequest={show=false},title={Text("Keep a printable copy")},text={Column(Modifier.verticalScroll(rememberScrollState())) {
-        Text("Export ${entries.size} ${if(entries.size==1)"entry" else "entries"} from the current selection, in the order shown. ${entries.take(3).joinToString(" · "){it.title.ifBlank {"Untitled"}}}${if(entries.size>3)" …" else ""}")
-        OutlinedTextField(title,{title=it},label={Text("Book title")},modifier=Modifier.fillMaxWidth())
-        Text("Includes text, images, handwriting, credits and music references. This is a reading layout; scrapbook positions and rotations are not reproduced.",style=MaterialTheme.typography.bodySmall)
-        Text("The PDF is not encrypted or protected by Lilyly’s app lock. Choose a private destination. Only these entries are exported; source links are not fetched.",style=MaterialTheme.typography.bodySmall)
-        if(entries.size>200)Text("Choose a notebook or narrow your search to 200 entries or fewer.")
-    }},confirmButton={TextButton(enabled=entries.size<=200,onClick={
-        val frozen=readingCopySnapshot(entries);val chosenTitle=title.ifBlank {defaultTitle};show=false;busy=true
+    if(show)AlertDialog(onDismissRequest={show=false},title={Text("Keep a printable copy")},text={
+        LazyColumn(Modifier.testTag("reading-copy-selection"),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            item {
+                Text("Export ${chosen.size} ${if(chosen.size==1)"entry" else "entries"}. ${chosen.take(3).joinToString(" → "){it.title.ifBlank {"Untitled"}}}${if(chosen.size>3)" …" else ""}")
+                OutlinedTextField(title,{title=it},label={Text("Book title")},modifier=Modifier.fillMaxWidth())
+                if(entries.size>1)TextButton(onClick={customize=!customize}) {Text(if(customize)"Hide page selection" else "Choose & reorder pages")}
+                Text("Includes text, images, handwriting, credits and music references. This is a reading layout; scrapbook positions and rotations are not reproduced.",style=MaterialTheme.typography.bodySmall)
+                Text("The PDF is not encrypted or protected by Lilyly’s app lock. Choose a private destination. Only these entries are exported; source links are not fetched.",style=MaterialTheme.typography.bodySmall)
+                if(chosen.size>200)Text("Choose 200 entries or fewer.")
+                if(chosen.isEmpty())Text("Choose at least one page to export.")
+            }
+            if(customize) {
+                item {
+                    Row {
+                        TextButton(onClick={orderedIds=arrayListOf()}) {Text("Clear selection")}
+                        TextButton(onClick={orderedIds=ArrayList(entries.map {it.id})}) {Text("Reset to all")}
+                    }
+                }
+                val rank=chosen.mapIndexed {index,entry ->entry.id to index}.toMap()
+                val display=chosen+entries.filter {it.id !in rank}
+                items(display,key={it.id}) {page ->
+                    val index=rank[page.id]
+                    val label=page.title.ifBlank {"Untitled"}
+                    Column {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Checkbox(checked=index!=null,onCheckedChange={checked ->
+                                orderedIds=ArrayList(if(checked) orderedIds+page.id else orderedIds-page.id)
+                            },modifier=Modifier.testTag("include-${page.id}").semantics { contentDescription="Include $label" })
+                            Column {
+                                Text(label)
+                                Text(if(index==null)"Not included" else "Page ${index+1} in this copy",style=MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        if(index!=null && chosen.size>1)Row {
+                            val visibleIds=chosen.map {it.id}
+                            TextButton(enabled=index>0,onClick={orderedIds=ArrayList(moveReadingCopyEntry(visibleIds,page.id,-1))},modifier=Modifier.testTag("earlier-${page.id}").semantics { contentDescription="Move $label earlier" }) {Text("Move earlier")}
+                            TextButton(enabled=index<chosen.lastIndex,onClick={orderedIds=ArrayList(moveReadingCopyEntry(visibleIds,page.id,1))},modifier=Modifier.testTag("later-${page.id}").semantics { contentDescription="Move $label later" }) {Text("Move later")}
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    },confirmButton={TextButton(enabled=chosen.size in 1..200,onClick={
+        val frozen=readingCopySnapshot(chosen);val chosenTitle=title.ifBlank {defaultTitle};show=false;busy=true
         scope.launch {
             try {
                 val path=withContext(Dispatchers.IO){

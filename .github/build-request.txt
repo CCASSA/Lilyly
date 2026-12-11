@@ -1,1 +1,1 @@
-0.46 deliberate validation: date-specific contraception method history independent of cycle predictions
+0.47 deliberate validation: select and arrange journal pages for a printable PDF without altering notebooks
