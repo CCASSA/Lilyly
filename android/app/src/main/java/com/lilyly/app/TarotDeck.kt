@@ -55,14 +55,21 @@ fun TarotCardInfo.symbol() = when(suit) { "Wands" -> "❦"; "Cups" -> "∪"; "Sw
 fun TarotCardInfo.correspondence() = when(suit) { "Wands" -> "Fire · creativity · action"; "Cups" -> "Water · emotion · relationship"; "Swords" -> "Air · thought · communication"; "Pentacles" -> "Earth · resources · care"; else -> "Major Arcana · a wider life theme" }
 fun TarotCardInfo.prompt() = "Where does ${upright.substringBefore(';').lowercase()} meet your life today? What would a kind, practical next step look like?"
 
-data class DrawnCard(val name: String, val reversed: Boolean = false, val position: String = "Reflection") {
+data class DrawnCard(val name: String, val reversed: Boolean = false, val position: String = "Reflection",
+    val layoutPosition: TarotPosition? = null) {
     fun toJson() = JSONObject().put("name", name).put("reversed", reversed).put("position", position)
+        .apply { layoutPosition?.let {put("layoutPosition",it.toJson())} }
 }
 fun drawnCards(json: String): List<DrawnCard> = runCatching {
-    val a = JSONArray(json); (0 until a.length()).map { a.getJSONObject(it).let { o -> DrawnCard(o.getString("name"), o.optBoolean("reversed"), o.optString("position", "Reflection")) } }
+    val a = JSONArray(json); (0 until a.length()).map { a.getJSONObject(it).let { o ->
+        DrawnCard(o.getString("name"), o.optBoolean("reversed"), o.optString("position", "Reflection"),
+            readTarotPosition(o.optJSONObject("layoutPosition")))
+    } }
 }.getOrDefault(emptyList())
 fun drawTarot(positions: List<String>, reversals: Boolean, random: Random = Random.Default): List<DrawnCard> {
     require(positions.size in 1..tarotDeck.size)
     return tarotDeck.shuffled(random).take(positions.size).mapIndexed { i, card -> DrawnCard(card.name, reversals && random.nextBoolean(), positions[i]) }
 }
 fun List<DrawnCard>.json() = JSONArray(map { it.toJson() }).toString()
+fun drawTarot(spread: TarotSpread, reversals: Boolean, random: Random = Random.Default): List<DrawnCard> =
+    drawTarot(spread.positions,reversals,random).mapIndexed { i, card -> card.copy(layoutPosition=spread.layout.getOrNull(i)) }

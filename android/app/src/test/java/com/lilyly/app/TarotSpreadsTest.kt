@@ -6,6 +6,22 @@ import kotlin.random.Random
 
 class TarotSpreadsTest {
     private val spread=TarotSpread("personal","My garden",listOf("Root","Rain","Light","Bloom","Release","Carry forward"))
+    @Test fun spatialCoordinatesSurviveTemplateReadingAndJournalRoundTrips() {
+        val layout=defaultTarotLayout(6).toMutableList().apply { this[0]=TarotPosition(.7f,.25f) }
+        val custom=spread.copy(layout=layout)
+        assertNull(tarotSpreadError(custom))
+        assertEquals(custom,readTarotSpreads(JSONObject().put("tarotSpreads",tarotSpreadsJson(listOf(custom)))).single())
+        val reading=TarotReading(drawsJson=drawTarot(custom,false,Random(4)).json())
+        val saved=drawnCards(TarotReading.fromJson(reading.toJson()).drawsJson)
+        assertEquals(layout,saved.map {it.layoutPosition})
+        val pieces=pagePieces(piecesJson(tarotJournalPieces(saved)))
+        assertEquals(.04f+.76f*.7f,pieces.first().x,.001f)
+        assertEquals(.28f+.54f*.25f,pieces.first().y,.001f)
+        assertTrue(pieces.all {it.x in 0f..1f && it.x+it.width<=1f && it.y in 0f..1f})
+        assertNotNull(tarotSpreadError(custom.copy(layout=listOf(TarotPosition(0f,0f)))))
+        val unnamed=custom.toJson().put("layout",org.json.JSONArray().put(JSONObject().put("x",-2).put("y",0)))
+        assertTrue(TarotSpread.fromJson(unnamed).layout.isEmpty())
+    }
     @Test fun customSpreadsRoundTripWhileOlderSettingsRemainEmpty() {
         assertTrue(readTarotSpreads(JSONObject()).isEmpty())
         assertEquals(listOf(spread),readTarotSpreads(JSONObject().put("tarotSpreads",tarotSpreadsJson(listOf(spread)))))

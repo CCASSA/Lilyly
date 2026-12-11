@@ -127,13 +127,21 @@ fun TarotScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntry) -
                     if(drawn.isEmpty()) {
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TarotFace(null, Modifier.width(150.dp)) }
-                            Button(onClick = { draft = drawTarot(selectedSpread.positions, reversals).json(); revealed = 0 }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Text("Shuffle & lay the cards") }
+                            Button(onClick = { draft = drawTarot(selectedSpread, reversals).json(); revealed = 0 }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Text("Shuffle & lay the cards") }
                         }
                     } else {
                         item {
                             Text(spread, style = MaterialTheme.typography.titleLarge)
                             if(drawn.size>1)TextButton(onClick={singleColumn=!oneAtATime}) {Text(if(oneAtATime) "Use compact grid" else "Show one card per row")}
                             Text("Tap each card to turn it over. Tap it again to explore.", style = MaterialTheme.typography.bodySmall)
+                        }
+                        val layout=drawn.mapNotNull {it.layoutPosition}
+                        if(layout.size==drawn.size) item(key="draw-table") {
+                            Text("Your table layout",style=MaterialTheme.typography.titleMedium)
+                            TarotTable(layout,drawn.map {it.position},
+                                faces=drawn.mapIndexed {i,d -> if(revealed and (1 shl i)!=0) tarotDeck.firstOrNull {it.name==d.name}?.symbol() else null},
+                                faceDescriptions=drawn.mapIndexed {i,d -> if(revealed and (1 shl i)!=0) "${d.name}, ${if(d.reversed) "reversed" else "upright"}" else "Face down"},
+                                onChoose={i -> if(revealed and (1 shl i)!=0) detail=drawn[i].name else revealed=revealed or (1 shl i)})
                         }
                         items(drawn.chunked(columns).size,key={"draw-row-$it"}) { rowIndex ->
                             val row=drawn.drop(rowIndex*columns).take(columns)
@@ -203,6 +211,12 @@ fun TarotScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntry) -
             LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item { Text(reading.title, style = MaterialTheme.typography.headlineMedium); Text("${reading.date} · ${reading.spread}"); Text(reading.context, style = MaterialTheme.typography.bodySmall) }
                 val cards = drawnCards(reading.drawsJson)
+                val layout=cards.mapNotNull {it.layoutPosition}
+                if(cards.isNotEmpty() && layout.size==cards.size) item {
+                    Text("Saved table layout",style=MaterialTheme.typography.titleMedium)
+                    TarotTable(layout,cards.map {it.position},faces=cards.map {d -> tarotDeck.firstOrNull {it.name==d.name}?.symbol()},
+                        faceDescriptions=cards.map {"${it.name}, ${if(it.reversed) "reversed" else "upright"}"})
+                }
                 if(cards.isNotEmpty()) item { LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(cards) { d -> tarotDeck.firstOrNull { it.name == d.name }?.let { c -> TarotFace(c, Modifier.width(120.dp), d.reversed, onClick = { detail = d.name; readingId = null }) } } } }
                 item { Text(reading.cards); if(reading.notes.isNotBlank()) Text(reading.notes) }
                 item { Button(onClick = { onJournal(store.journalReading(reading)); readingId = null }, modifier = Modifier.fillMaxWidth()) { Text(if(store.journalEntries.any { it.id == reading.journalId }) "Open grimoire page" else "Make a grimoire page") } }

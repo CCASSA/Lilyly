@@ -17,6 +17,47 @@ class TarotSpreadsJourneyTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
     private var previous=emptyMap<String,String>()
     @org.junit.After fun restoreFixture() {if(previous.isNotEmpty())rule.runOnUiThread {SecurePreferences(rule.activity).writeBatch(previous)}}
+    @Test fun tableArrangementIsSavedUsedAndCopiedWithTheReading() {
+        lateinit var store:AppStore
+        rule.runOnUiThread {
+            val secure=SecurePreferences(rule.activity)
+            previous=listOf("settings","tarot","journal").associateWith {secure.get(it,if(it=="settings") "{}" else "[]")}
+            secure.writeBatch(mapOf("settings" to "{}","tarot" to "[]","journal" to "[]"))
+            store=AppStore(rule.activity)
+            rule.activity.setContent {LilylyTheme(true){TarotScreen(store,{}, {})}}
+        }
+        rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("My spreads"))
+        rule.onNodeWithText("My spreads").performClick()
+        rule.onNodeWithText("Create a spread").performClick()
+        rule.onNodeWithText("Spread name").performTextInput("Seed & sky")
+        rule.onNodeWithText("Card positions").performTextReplacement("Seed\nSky")
+        rule.onNodeWithText("Card positions").performImeAction()
+        rule.onNodeWithText("Arrange cards on a table").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Move right").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Move down").performScrollTo().performClick()
+        rule.onNodeWithText("Use this layout").performClick()
+        rule.onNodeWithText("Keep spread").performClick()
+        rule.runOnUiThread {
+            val points=AppStore(rule.activity).tarotSpreads.single().layout
+            assertEquals(TarotPosition(.1f,.6f),points.first())
+        }
+        rule.onNodeWithTag("personal-spreads").performScrollToNode(hasText("Use Seed & sky"))
+        rule.onNodeWithText("Use Seed & sky").performClick()
+        rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("Shuffle & lay the cards"))
+        rule.onNodeWithText("Shuffle & lay the cards").performClick()
+        repeat(2) {i->
+            rule.onNodeWithTag("tarot-screen").performScrollToNode(hasTestTag("tarot-table-card-$i"))
+            rule.onNodeWithTag("tarot-table-card-$i").performClick()
+        }
+        rule.onNodeWithTag("tarot-screen").performScrollToNode(hasText("Keep this reading"))
+        rule.onNodeWithText("Keep this reading").performClick()
+        rule.runOnUiThread {
+            val saved=AppStore(rule.activity).tarotReadings.single()
+            assertEquals(TarotPosition(.1f,.6f),drawnCards(saved.drawsJson).first().layoutPosition)
+            val page=store.journalReading(saved)
+            assertEquals(.04f+.76f*.1f,pagePieces(page.canvasJson).first().x,.001f)
+        }
+    }
     @Test fun createEditDrawAndRemoveTemplatePreservesReadingAndPage() {
         lateinit var store:AppStore
         val labels=listOf("Root","Rain","Light","Bloom","Release","Carry forward","Shelter","Soil","Wind","Seed","Branch","Crown")

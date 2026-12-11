@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.61.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.62.
 
 ## Current gaps to close
 
@@ -17,7 +17,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | Moon | Browsable lunar calendar with offline primary phase times for 2024–2036 UT, moon pages, day threads and seasonal dates | Broader accessibility, physical-device validation and data maintenance beyond the bundled years |
 | Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons, and source-by-source access to dated records | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
 | Music | Existing page music memories retained as plain notes | Spotify removed by owner decision; no Spotify account/domain setup is required |
-| Inspiration | Local image imports, credited source cards, Android share review and scrapbook insertion | Deeper boards/collections, media management and physical-device checks with third-party senders |
+| Inspiration | Local image imports, credited cards, Android share review, editable boards, and scrapbook insertion | Freely arranged collages, media management and physical-device checks with third-party senders |
 | Visual system | Atmospheric themes, room art and progressive disclosure in key spaces | Consistent polish across remaining forms, transitions, curated typography, decoration controls and accessibility |
 | Privacy and release | Local encrypted records, lock, screenshot protection, encrypted backup/merge restore | Independent privacy review, migration/restore stress testing, signing continuity, physical Samsung checks, Play testing-track validation and publisher sign-off |
 
@@ -42,6 +42,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.57](https://github.com/CCASSA/Lilyly/actions/runs/48725132263): 212 additional reproductive observations, plain-language aliases, immediate care messages and pregnancy shortcut; 54 Android journeys.
 - [0.60](https://github.com/CCASSA/Lilyly/actions/runs/48730365099): scrapbook layering tools and visual PDF for up to 12 selected saved pages; 56 Android journeys.
 - [0.61](https://github.com/CCASSA/Lilyly/actions/runs/48732421009): offline primary phase timing and local-day conversion; 57 Android journeys.
+- [0.62](https://github.com/CCASSA/Lilyly/actions/runs/48734313891): persistent Inspiration boards with rename and nondestructive removal; 58 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 
