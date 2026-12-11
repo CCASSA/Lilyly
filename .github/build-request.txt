@@ -1,1 +1,1 @@
-0.76 deliberate revalidation: explicit bookmark re-open and persistent Ritual editor save
+0.76 deliberate revalidation: dismiss the modal keyboard with the temperature field’s Done action

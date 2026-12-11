@@ -105,22 +105,10 @@ class FertilityRecordsJourneyTest {
             rule.onNodeWithText("Temperatures").performClick()
             history.performScrollToNode(hasTestTag("fertility-history-log-today"))
             rule.onNodeWithTag("fertility-history-log-today").assertIsDisplayed().performClick()
-            rule.onNodeWithText("Waking temperature (°C)").assertIsDisplayed().performTextInput("36.52")
-            rule.runOnUiThread {
-                assertNull(AppStore(rule.activity).cycleLogs.firstOrNull { it.date == today })
-                val window = rule.activity.window
-                androidx.core.view.ViewCompat.getWindowInsetsController(window.decorView)
-                    ?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
-            }
-            rule.waitUntil(5000) {
-                var hidden = false
-                rule.runOnUiThread {
-                    val decor = rule.activity.window.decorView
-                    hidden = androidx.core.view.ViewCompat.getRootWindowInsets(decor)
-                        ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) != true
-                }
-                hidden
-            }
+            val field = rule.onNodeWithText("Waking temperature (°C)")
+            field.assertIsDisplayed().performTextInput("36.52")
+            field.performImeAction()
+            rule.runOnIdle { assertNull(AppStore(rule.activity).cycleLogs.firstOrNull { it.date == today }) }
             rule.onNodeWithText("Save this day").assertIsDisplayed().performClick()
             rule.runOnIdle {
                 val log = AppStore(rule.activity).cycleLogs.single()
