@@ -1,1 +1,1 @@
-0.41 deliberate validation: expanded text, keyboard dismissal, and symptom checkbox semantics
+0.42 deliberate validation: preserve EPUB emphasis in the offline reader without changing saved positions

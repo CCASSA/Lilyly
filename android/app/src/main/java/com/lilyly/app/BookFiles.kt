@@ -7,7 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
-import androidx.core.text.HtmlCompat
+import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -40,14 +40,9 @@ class BookFiles(private val context: Context) {
             }
             require(signature.size >= 2 && signature[0] == 80.toByte() && signature[1] == 75.toByte()) { "Choose a PDF or DRM-free EPUB" }
             val epub = ZipFile(source).use { EpubPackage(it).parse() }
-            val units = mutableListOf<ReadingUnit>()
-            epub.chapters.forEach { chapter ->
-                val cleaned = chapter.html.replace(Regex("<(script|style|head)\\b[^>]*>.*?</\\1\\s*>", setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL)), "")
-                val text = HtmlCompat.fromHtml(cleaned,HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
-                if(text.isNotBlank()) text.chunked(6000).forEachIndexed { i, part -> units.add(ReadingUnit(if(i == 0) chapter.title else "${chapter.title} · continued",part)) }
-            }
+            val units = epub.chapters.flatMap(::epubReadingUnits)
             require(units.isNotEmpty()) { "This EPUB has no readable text. Image-only or fixed-layout editions are not supported yet." }
-            File(dir,"text.json").writeText(JSONArray(units.map { JSONObject().put("title",it.title).put("text",it.text) }).toString())
+            File(dir,"text.json").writeText(JSONArray(units.map { it.epubJson() }).toString())
             epub.cover?.let { bytes ->
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds=true }; BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
                 if(bounds.outWidth > 0 && bounds.outHeight > 0) {
@@ -59,8 +54,30 @@ class BookFiles(private val context: Context) {
         } catch(e: Exception) { dir.deleteRecursively(); throw e }
     }
     fun text(id: String): List<ReadingUnit> {
-        val a = JSONArray(File(directory(id),"text.json").readText())
-        return (0 until a.length()).map { a.getJSONObject(it).let { o -> ReadingUnit(o.getString("title"),o.getString("text")) } }
+        val folder = directory(id)
+        val cache = AtomicFile(File(folder,"text.json"))
+        val encoded = JSONArray(cache.readFully().toString(Charsets.UTF_8))
+        val raw = (0 until encoded.length()).map { encoded.getJSONObject(it) }
+        val original = raw.map(::readEpubUnit)
+        if (raw.all { it.has("styles") }) return original
+        // Enrich older imports only if every plain section matches. Saved section numbers,
+        // notes, bookmarks and reading history must never be moved by a formatting upgrade.
+        val richer = runCatching {
+            ZipFile(File(folder,"source")).use { EpubPackage(it).parse().chapters.flatMap(::epubReadingUnits) }
+        }.getOrNull() ?: return original
+        if (richer.size != original.size || richer.indices.any { richer[it].text != original[it].text }) return original
+        val result = original.mapIndexed { i, unit -> unit.copy(spans=richer[i].spans) }
+        runCatching {
+            val output = cache.startWrite()
+            try {
+                output.write(JSONArray(result.map { it.epubJson() }).toString().toByteArray(Charsets.UTF_8))
+                cache.finishWrite(output)
+            } catch (error: Exception) {
+                cache.failWrite(output)
+                throw error
+            }
+        }
+        return result
     }
     fun pdf(id: String, page: Int, width: Int = 1200): Bitmap = renderPdf(File(directory(id),"source"),page,width)
     private fun renderer(file: File): PdfRenderer {

@@ -27,4 +27,4 @@ data class BookNote(val id: String = UUID.randomUUID().toString(), val bookId: S
     fun toJson() = JSONObject().put("id",id).put("bookId",bookId).put("position",position).put("quote",quote).put("note",note).put("date",date).put("journalId",journalId)
     companion object { fun fromJson(o: JSONObject) = BookNote(o.getString("id"),o.getString("bookId"),o.optInt("position"),o.optString("quote"),o.optString("note"),o.optString("date"),o.optString("journalId")) }
 }
-data class ReadingUnit(val title: String, val text: String)
+data class ReadingUnit(val title: String, val text: String, val spans: List<EpubTextSpan> = emptyList())

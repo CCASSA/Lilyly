@@ -289,9 +289,10 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
                 } }
             } else text.getOrNull(position)?.let { unit ->
                 item { Text(unit.title,style=MaterialTheme.typography.headlineSmall) }
-                items(unit.text.split(Regex("\\n\\s*\\n")).filter { it.isNotBlank() }) { paragraph ->
+                items(unit.epubParagraphs()) { part ->
+                    val paragraph = part.text
                     Column {
-                        SelectionContainer { Text(paragraph,fontSize=font.sp,lineHeight=(font*1.55).sp,fontFamily=FontFamily.Serif) }
+                        SelectionContainer { Text(part.styledEpubText(),fontSize=font.sp,lineHeight=(font*1.55).sp,fontFamily=FontFamily.Serif) }
                         TextButton(onClick={noteQuote=paragraph;noteBody="";noteOpen=true},modifier=Modifier.semantics {contentDescription="Keep passage: ${paragraph.take(80)}"}) { Text("Keep this passage",style=MaterialTheme.typography.labelSmall) }
                     }
                 }

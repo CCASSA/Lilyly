@@ -56,12 +56,18 @@ class TarotNookJourneyTest {
             fun entry(name:String,value:String) {z.putNextEntry(ZipEntry(name));z.write(value.toByteArray());z.closeEntry()}
             entry("META-INF/container.xml","""<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>""")
             entry("book.opf","""<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>The Moonlit Garden</dc:title><dc:creator>Lilyly test fixture</dc:creator></metadata><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/><item id="b" href="two.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
-            entry("one.xhtml","<html><head><title>The gate</title></head><body><p>The garden waited in the moonlight.</p></body></html>")
+            entry("one.xhtml","<html><head><title>The gate</title></head><body><p>The <em>garden</em> waited in the <strong>moonlight</strong>.</p></body></html>")
             entry("two.xhtml","<html><head><title>The path</title></head><body><p>She followed the silver leaves home.</p></body></html>")
         }
         val files=BookFiles(context)
         val imported=files.importBook(Uri.fromFile(epub))
         assertEquals(2,imported.units)
+        val styled = files.text(imported.id)
+        assertTrue(styled.first().spans.any { it.style == EpubStyle.ITALIC && styled.first().text.substring(it.start,it.end) == "garden" })
+        assertTrue(styled.first().spans.any { it.style == EpubStyle.BOLD && styled.first().text.substring(it.start,it.end) == "moonlight" })
+        val legacy = File(files.directory(imported.id), "text.json")
+        legacy.writeText(org.json.JSONArray(styled.map { org.json.JSONObject().put("title",it.title).put("text",it.text) }).toString())
+        assertEquals(styled, files.text(imported.id))
         val pdf=File(context.cacheDir,"fixture.pdf")
         val doc=PdfDocument()
         try {
@@ -87,6 +93,9 @@ class TarotNookJourneyTest {
         rule.onNodeWithTag("bookshelf").performScrollToNode(hasTestTag("book-${imported.id}"))
         rule.onNodeWithTag("book-${imported.id}").assertIsDisplayed().performClick()
         rule.waitUntil(10000) { rule.onAllNodesWithText("The garden waited in the moonlight.",substring=true).fetchSemanticsNodes().isNotEmpty() }
+        val rendered = rule.onNodeWithText("The garden waited in the moonlight.").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+        assertTrue(rendered.any { text -> text.spanStyles.any { it.item.fontStyle == androidx.compose.ui.text.font.FontStyle.Italic } })
         rule.onNodeWithText("Next").performClick()
         rule.waitUntil(10000) { rule.onAllNodesWithText("She followed the silver leaves home.",substring=true).fetchSemanticsNodes().isNotEmpty() }
         screenshot("reader.png")
