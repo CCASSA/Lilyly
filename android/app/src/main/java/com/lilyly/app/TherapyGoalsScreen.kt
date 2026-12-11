@@ -53,6 +53,8 @@ fun TherapyGoalsScreen(store:AppStore,onBack:()->Unit,onSession:(TherapyNote)->U
                 Text(goal.title,style=MaterialTheme.typography.headlineMedium)
                 Text(goal.state,color=MaterialTheme.colorScheme.primary)
                 if(goal.intention.isNotBlank())Text(goal.intention)
+            }
+            item(key="goal-actions") {
                 FlowRow {Button(onClick={reviewOpen=true}) {Text("Pause & reflect")};TextButton(onClick={draft=goal.toJson().toString()}) {Text("Edit intention")}}
                 TextButton(onClick={onJournal(store.journalTherapyGoal(goal))}) {Text(if(store.journalEntries.any {it.id==goal.journalId}) "Open goal journal page" else "Keep a goal journal page")}
                 Text("Journal pages are independent copies. Later reflections won't overwrite your page.",style=MaterialTheme.typography.bodySmall)

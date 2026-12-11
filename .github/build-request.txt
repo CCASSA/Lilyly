@@ -1,1 +1,1 @@
-0.53 deliberate validation: private dated pregnancy notebook, independent of predictions and existing daily records
+0.54 deliberate validation: make the therapy reflection action reachable after dismissing the keyboard; retain pregnancy notebook checks
