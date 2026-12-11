@@ -33,6 +33,24 @@ class PhaseInsightsTest {
         assertTrue(report(cycles=logs.take(2)+logs.last().copy(date=start.plusDays(45).toString())).comparisons.isEmpty())
         assertTrue(report(prefs=CyclePreferences(lutealLength=25)).comparisons.isEmpty())
     }
+    @Test fun recordedContraceptionExcludesOnlyAffectedCompletedIntervals() {
+        val firstCycleDay = start.plusDays(7).toString()
+        val thirdUnfinishedDay = start.plusDays(57).toString()
+        val hormonal = CycleLog(date = firstCycleDay, contraceptionOnDate = CycleContraception.HORMONAL)
+        val skipped = report(cycles = logs + hormonal)
+        assertTrue(skipped.comparisons.isEmpty())
+        assertTrue(skipped.explanation.contains("left out"))
+        assertFalse(report(cycles = logs + hormonal.copy(date = thirdUnfinishedDay)).comparisons.isEmpty())
+        assertFalse(report(cycles = logs + hormonal.copy(contraceptionOnDate = CycleContraception.COPPER_IUD)).comparisons.isEmpty())
+        assertTrue(report(cycles = logs + hormonal.copy(contraceptionOnDate = CycleContraception.EMERGENCY)).comparisons.isEmpty())
+    }
+    @Test fun datedContraceptionRoundTripsAndLegacyLogsRemainUnspecified() {
+        val row = CycleLog(date = start.toString(), period = true, notes = "Earlier note", contraceptionOnDate = CycleContraception.BARRIER)
+        assertEquals(row, CycleLog.fromJson(row.toJson()))
+        val legacy = row.toJson().apply { remove("contraceptionOnDate") }
+        assertEquals(row.copy(contraceptionOnDate = CycleContraception.NOT_RECORDED), CycleLog.fromJson(legacy))
+        assertEquals(CycleContraception.NOT_RECORDED, CycleLog.fromJson(legacy.put("contraceptionOnDate", "FUTURE_VALUE")).contraceptionOnDate)
+    }
     @Test fun sleepUsesHoursAndExcludesOverlaps() {
         val nights=checks.map {val wake=LocalDate.parse(it.dateTime.take(10)).atTime(8,0);SleepRecord(bedtime=wake.minusHours(8).toString(),wakeTime=wake.toString())}
         fun rest(rows:List<SleepRecord>,sources:Set<String>)=phaseInsights(rows,emptyList(),logs,sources,90,today,CyclePreferences())

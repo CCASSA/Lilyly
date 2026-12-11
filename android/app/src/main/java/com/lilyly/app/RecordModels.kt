@@ -47,6 +47,17 @@ data class JournalEntry(
     }
 }
 
+enum class CycleContraception(val label: String, val excludesPhaseComparison: Boolean = false) {
+    NOT_RECORDED("Not recorded"),
+    NONE("None"), BARRIER("Barrier"), HORMONAL("Hormonal", true),
+    COPPER_IUD("Copper IUD"), EMERGENCY("Emergency contraception", true),
+    OTHER("Other / unsure");
+
+    companion object {
+        fun fromStored(value: String) = entries.firstOrNull { it.name == value } ?: NOT_RECORDED
+    }
+}
+
 data class CycleLog(
     val id: String = UUID.randomUUID().toString(),
     var date: String = LocalDate.now().toString(),
@@ -67,13 +78,15 @@ data class CycleLog(
     var notes: String = "",
     val selections: Set<String> = emptySet(),
     val wakingTemperature: String = "",
-    val ratingsRecorded: Boolean = false
+    val ratingsRecorded: Boolean = false,
+    val contraceptionOnDate: CycleContraception = CycleContraception.NOT_RECORDED
 ) {
     fun toJson() = JSONObject().put("id", id).put("date", date).put("period", period).put("spotting", spotting).put("flow", flow)
         .put("mood", mood).put("pain", pain).put("energy", energy).put("sleepHours", sleepHours)
         .put("cravings", cravings).put("discharge", discharge).put("libido", libido).put("symptoms", symptoms)
         .put("sexualActivity", sexualActivity).put("testNotes", testNotes).put("medicationNotes", medicationNotes).put("notes", notes)
         .put("selections", JSONArray(selections.toList())).put("ratingsRecorded", ratingsRecorded).put("wakingTemperature",wakingTemperature)
+        .put("contraceptionOnDate", contraceptionOnDate.name)
 
     companion object {
         fun fromJson(o: JSONObject) = CycleLog(
@@ -85,7 +98,8 @@ data class CycleLog(
             medicationNotes = o.optString("medicationNotes"), notes = o.optString("notes"),
             selections = o.optJSONArray("selections")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet(),
             wakingTemperature = o.optString("wakingTemperature", "").takeIf { validWakingTemperature(it) }.orEmpty(),
-            ratingsRecorded = o.optBoolean("ratingsRecorded", false)
+            ratingsRecorded = o.optBoolean("ratingsRecorded", false),
+            contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate"))
         )
     }
 }

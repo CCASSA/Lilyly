@@ -1,1 +1,1 @@
-0.33 deliberate validation: reset symptom browsing position and verify Therapy through current Sanctuary tabs
+0.34 deliberate validation: dated contraception, local persistence, and conservative phase comparisons

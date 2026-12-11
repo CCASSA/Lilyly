@@ -41,8 +41,10 @@ class SymptomBrowserJourneyTest {
     }
     @Test fun historicalCycleEditPreservesOriginalFieldsAndUnknownTags() {
         val day = LocalDate.now().minusDays(1)
+        lateinit var initialContraception: String
         rule.runOnUiThread {
             val store = AppStore(rule.activity)
+            initialContraception = store.cyclePreferences.contraception
             store.upsertCycle(CycleLog(date = day.toString(), period = true, flow = "Heavy", notes = "Earlier entry", selections = setOf("My earlier label")))
             rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(store, day, {}) } }
         }
@@ -52,12 +54,19 @@ class SymptomBrowserJourneyTest {
         rule.onNodeWithTag("symptom-browser").performScrollToNode(hasText("Pain passing stool"))
         rule.onNodeWithText("Pain passing stool").performClick()
         rule.onNodeWithText("Done · 2 selected").performClick()
+        val contraception = "Contraception on this date · Not recorded"
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText(contraception))
+        rule.onNodeWithText(contraception).performClick()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Hormonal"))
+        rule.onNodeWithText("Hormonal").performClick()
         rule.onNodeWithText("Save this day").performClick()
         rule.runOnIdle {
             val saved = AppStore(rule.activity).cycleLogs.single { it.date == day.toString() }
             assertEquals("Earlier entry", saved.notes)
             assertEquals("Heavy", saved.flow)
             assertTrue(saved.period)
+            assertEquals(CycleContraception.HORMONAL, saved.contraceptionOnDate)
+            assertEquals(initialContraception, AppStore(rule.activity).cyclePreferences.contraception)
             assertEquals(setOf("My earlier label", "Pain passing stool"), saved.selections)
         }
     }

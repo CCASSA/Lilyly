@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +36,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
     var browseSymptoms by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(false) }
+    var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
     val initial = remember(date) { (existing?.copy() ?: log).toJson().toString() }
@@ -49,7 +51,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                 }
                 IconButton(onClick = { close() }) { Icon(Icons.Default.Close, "Close daily log") }
             }
-            LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp).testTag("daily-cycle-log"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (future) item { Text("This day is still ahead. Come back to record what actually happened.") }
                 else {
                     item {
@@ -81,6 +83,19 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         }
                     }
                     item { OutlinedTextField(log.notes, { update(log.copy(notes = it)) }, label = { Text("Anything you want to remember") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
+                    item {
+                        TextButton(onClick = { contraceptionExpanded = !contraceptionExpanded }) {
+                            Text("Contraception on this date · ${log.contraceptionOnDate.label}")
+                        }
+                        if (contraceptionExpanded) {
+                            Text("Optional. This records only this date and does not change your Cycle settings.", style = MaterialTheme.typography.bodySmall)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CycleContraception.entries.forEach { value ->
+                                    FilterChip(log.contraceptionOnDate == value, { update(log.copy(contraceptionOnDate = value)) }, label = { Text(value.label) })
+                                }
+                            }
+                        }
+                    }
                     item {
                         TextButton(onClick = { details = !details }) { Text(if (details) "Close detailed observations" else "Optional ratings, temperature & detailed notes") }
                     }
