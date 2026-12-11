@@ -95,11 +95,25 @@ class BackupFiles(private val context:Context) {
     }
     fun installAssets(prepared:PreparedRestore) {
         val content=File(prepared.directory,"content")
-        listOf("books" to "books","media" to "restored-media").forEach { (source,target) ->
-            File(content,source).walkTopDown().filter {it.isFile}.forEach {f ->
-                val destination=File(context.filesDir,"$target/${f.relativeTo(File(content,source)).path}")
-                if(!destination.exists()) {destination.parentFile!!.mkdirs();check(f.renameTo(destination)) {"Not enough space to restore attachments"}}
+        val installed = mutableListOf<File>()
+        try {
+            listOf("books" to "books", "media" to "restored-media").forEach { (source, target) ->
+                val folder = File(content, source)
+                folder.walkTopDown().filter { it.isFile }.forEach { staged ->
+                    val destination = File(context.filesDir, "$target/${staged.relativeTo(folder).path}")
+                    if (destination.exists()) {
+                        check(destination.isFile) { "An attachment could not be restored to its expected location" }
+                    } else {
+                        destination.parentFile!!.mkdirs()
+                        check(staged.renameTo(destination)) { "An attachment could not be restored. Check available storage." }
+                        installed.add(destination)
+                    }
+                }
             }
+        } catch (error: Exception) {
+            // Record merging has not started. Remove only files added by this attempt.
+            installed.asReversed().forEach { it.delete() }
+            throw error
         }
     }
 }

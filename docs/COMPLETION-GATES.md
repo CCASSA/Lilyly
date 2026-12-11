@@ -27,6 +27,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.38](https://github.com/CCASSA/Lilyly/actions/runs/48693450812): optional user-entered due date, Reading Nook filters, and more reliable custom observations.
 - [0.39](https://github.com/CCASSA/Lilyly/actions/runs/48695442400): PNG export of the in-app scrapbook canvas including local photos; 42 Android journeys.
 - [0.40](https://github.com/CCASSA/Lilyly/actions/runs/48697499448): weekday medication schedule recording, notification timing rules and retention of existing dose logs; 43 Android journeys.
+- [0.43](https://github.com/CCASSA/Lilyly/actions/runs/48702369241): formatted EPUB text and exact-word highlighting with persisted selections.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 
