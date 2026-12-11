@@ -1,1 +1,1 @@
-0.68 deliberate validation: reviewable observation localization without record changes
+0.69 deliberate validation: optional medication schedule dates preserve personal dose logs

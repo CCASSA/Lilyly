@@ -5,6 +5,7 @@ import android.content.*
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -37,7 +38,7 @@ class MedicationReminderReceiver:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent) {
         val store=AppStore(context)
         val scheduled=intent.getStringExtra("scheduled")?.let {runCatching {LocalDateTime.parse(it)}.getOrNull()}
-        if(intent.action=="com.lilyly.MEDICATION" && scheduled!=null && pendingMedicationReminder(store.medications,store.medicationLogs,scheduled)) MedicationReminders.notify(context)
+        if(intent.action=="com.lilyly.MEDICATION" && scheduled!=null && pendingMedicationReminder(store.medications,store.medicationLogs,scheduled,LocalDate.now())) MedicationReminders.notify(context)
         MedicationReminders.schedule(context,store.medications,store.medicationLogs)
     }
 }

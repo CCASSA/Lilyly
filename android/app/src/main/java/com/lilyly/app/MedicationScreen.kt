@@ -74,8 +74,12 @@ fun MedicationTab(store:AppStore) {
                                 ?.takeIf { it.toLocalDate() == selectedDay }?.let { it.toLocalTime() to log } }.toMap()
                         val allTimes = (scheduled + logged.keys).distinct().sorted()
                         if (scheduled.isEmpty()) Text(
-                            if (med.scheduleDays.isEmpty() || medicationTimes(med.time).isEmpty()) "Edit to add valid schedule days and times."
-                            else "No schedule recorded for this weekday.",
+                            when {
+                                MedicationDateRange.from(med) == null -> "Edit to correct the schedule dates."
+                                med.scheduleDays.isEmpty() || medicationTimes(med.time).isEmpty() -> "Edit to add valid schedule days and times."
+                                MedicationDateRange.from(med)?.contains(selectedDay) == false -> "Outside the saved schedule dates."
+                                else -> "No schedule recorded for this weekday."
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                         allTimes.forEach { time ->
@@ -90,6 +94,17 @@ fun MedicationTab(store:AppStore) {
                     if(med.remaining>=0) Text("${med.remaining} doses left · manually counted${if(med.remaining<=med.refillAt) " · refill check" else ""}",color=MaterialTheme.colorScheme.primary)
                     TextButton(onClick={stockId=med.id},modifier=Modifier.testTag("stock-${med.id}")) {Text("Count & refill history")}
                     if(med.reason.isNotBlank()) Text(med.reason,style=MaterialTheme.typography.bodySmall)
+                    if(med.active && !med.asNeeded && (med.scheduleStart.isNotEmpty() || med.scheduleEnd.isNotEmpty())) {
+                        MedicationDateRange.from(med)?.let { range ->
+                            val window = when {
+                                range.start != null && range.end != null -> "${scheduleDateLabel(range.start)} to ${scheduleDateLabel(range.end)}"
+                                range.start != null -> "From ${scheduleDateLabel(range.start)}"
+                                range.end != null -> "Through ${scheduleDateLabel(range.end)}"
+                                else -> ""
+                            }
+                            Text("Schedule dates · $window", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     if(med.reminders && med.active && !med.asNeeded) Text("Approximate reminders · ${medicationDaysLabel(med.scheduleDays)}",style=MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
                 }
@@ -144,6 +159,14 @@ fun MedicationTab(store:AppStore) {
                     if (med.scheduleDays.isEmpty()) Text("Select at least one weekday.", color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(med.time,{change(med.copy(time=it))},label={Text("Times on scheduled days · 08:00, 20:00")},isError=!validMedicationTimes(med.time))
+                Text("Optional schedule dates", style = MaterialTheme.typography.labelLarge)
+                Text("Dates include the first and last day. Changing them keeps your existing logs.", style = MaterialTheme.typography.bodySmall)
+                MedicationScheduleDateField("Start date", med.scheduleStart) { change(med.copy(scheduleStart = it)) }
+                MedicationScheduleDateField("End date", med.scheduleEnd) { change(med.copy(scheduleEnd = it)) }
+                if (MedicationDateRange.from(med) == null) Text(
+                    "Choose valid dates with the end on or after the start.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
+                )
                 Row {Checkbox(med.reminders,{change(med.copy(reminders=it))});Text("Request reminders")}
             }
             OutlinedTextField(count,{count=it},label={Text("Doses left · optional manual count")})
@@ -151,7 +174,7 @@ fun MedicationTab(store:AppStore) {
             Text("Update the count after taking or refilling. Lilyly does not infer quantities from your prescribed dose.",style=MaterialTheme.typography.bodySmall)
             OutlinedTextField(med.reason,{change(med.copy(reason=it))},label={Text("Notes")})
             Row {Checkbox(med.active,{change(med.copy(active=it))});Text("Active · uncheck to archive")}
-        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time))) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={
+        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time) && MedicationDateRange.from(med) != null)) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={
             val next=count.toIntOrNull() ?: -1
             val saved=med.copy(name=med.name.trim(),refillAt=threshold.toInt())
             store.addMedication(if(next==med.remaining) saved else recordStock(saved,next,if(next<0) StockUpdate.CLEARED else StockUpdate.COUNT))
@@ -206,4 +229,27 @@ fun MedicationTab(store:AppStore) {
         }},confirmButton={TextButton(enabled=runCatching {LocalDateTime.parse(log.dateTime)<=LocalDateTime.now()}.getOrDefault(false),onClick={store.addMedicationLog(log);entry=null}) {Text("Save entry")}},dismissButton={TextButton(onClick={entry=null}) {Text("Cancel")}})
     }
     delete?.let {log ->AlertDialog(onDismissRequest={delete=null},title={Text("Remove this entry?")},text={Text("Only this log entry will be removed. Your medication and other history remain.")},confirmButton={TextButton(onClick={store.removeMedicationLog(log.id);delete=null}) {Text("Remove")}},dismissButton={TextButton(onClick={delete=null}) {Text("Cancel")}})}
+}
+
+private fun scheduleDateLabel(date: LocalDate): String =
+    date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+
+@Composable
+private fun MedicationScheduleDateField(label: String, value: String, onChange: (String) -> Unit) {
+    val context = LocalContext.current
+    val date = medicationScheduleDate(value)
+    val display = date?.let(::scheduleDateLabel)
+        ?: if (value.isEmpty()) "Not set" else "Invalid"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(
+            onClick = {
+                val seed = date ?: LocalDate.now()
+                DatePickerDialog(context, { _, year, month, day ->
+                    onChange(LocalDate.of(year, month + 1, day).toString())
+                }, seed.year, seed.monthValue - 1, seed.dayOfMonth).show()
+            },
+            modifier = Modifier.weight(1f).testTag("medication-${if (label == "Start date") "start" else "end"}-date")
+        ) { Text("$label · $display") }
+        if (value.isNotEmpty()) TextButton(onClick = { onChange("") }) { Text("Clear ${label.lowercase(Locale.ROOT)}") }
+    }
 }

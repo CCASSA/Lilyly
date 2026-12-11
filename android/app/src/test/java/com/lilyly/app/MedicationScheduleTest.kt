@@ -2,12 +2,14 @@ package com.lilyly.app
 import org.junit.Test
 import org.junit.Assert.*
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.LocalDateTime
 class MedicationScheduleTest {
     private val now=LocalDateTime.parse("2026-10-07T09:00")
     @Test fun legacyRecordsKeepScheduleAndDoNotEnableReminders() {
         val med=Medication.fromJson(JSONObject("{\"id\":\"old\",\"name\":\"Original\",\"time\":\"08:00\"}"))
         assertEquals("08:00",med.time);assertFalse(med.reminders);assertEquals(-1,med.remaining);assertEquals(allMedicationDays,med.scheduleDays)
+        assertEquals(MedicationDateRange(null,null),MedicationDateRange.from(med))
         assertEquals("",MedicationLog.fromJson(JSONObject("{\"status\":\"Taken\"}")).scheduledFor)
     }
     @Test fun multipleTimesAreValidatedDeduplicatedAndOrdered() {
@@ -32,6 +34,30 @@ class MedicationScheduleTest {
         assertFalse(pendingMedicationReminder(listOf(monday), listOf(handled),first))
         assertNull(nextMedicationReminder(listOf(monday.copy(scheduleDays=emptySet())),emptyList(),now))
         assertEquals(monday, Medication.fromJson(monday.toJson()))
+    }
+    @Test fun inclusiveDatesLimitSlotsAndSuppressLateNotifications() {
+        val med = Medication(id="dated", time="08:00,20:00", reminders=true,
+            scheduleStart="2026-11-02", scheduleEnd="2026-11-02", scheduleDays=setOf(1))
+        val start = LocalDateTime.parse("2026-11-02T08:00")
+        val end = start.withHour(20)
+        val logged = MedicationLog(medicationId=med.id, scheduledFor=start.toString())
+        assertEquals(start,nextMedicationReminder(listOf(med),emptyList(),now))
+        assertEquals(end,nextMedicationReminder(listOf(med),listOf(logged),now))
+        assertNull(nextMedicationReminder(listOf(med),listOf(logged),end))
+        assertFalse(pendingMedicationReminder(listOf(med),emptyList(),start.minusWeeks(1)))
+        assertTrue(pendingMedicationReminder(listOf(med),emptyList(),end))
+        assertFalse(pendingMedicationReminder(listOf(med),emptyList(),end,end.toLocalDate().plusDays(1)))
+        assertEquals(med,Medication.fromJson(med.toJson()))
+    }
+    @Test fun openAndInvalidBoundariesDoNotWidenSchedulesAccidentally() {
+        val after = Medication(time="08:00", reminders=true,scheduleStart="2026-11-02",scheduleDays=setOf(2))
+        assertEquals(LocalDateTime.parse("2026-11-03T08:00"),nextMedicationReminder(listOf(after),emptyList(),now))
+        val startGone = after.copy(scheduleStart="", scheduleEnd="2026-10-06")
+        assertNull(nextMedicationReminder(listOf(startGone),emptyList(),now))
+        assertEquals(1,medicationTimesOn(startGone,LocalDate.parse("2026-10-06")).size)
+        assertNull(nextMedicationReminder(listOf(after.copy(scheduleEnd="2026-10-01")),emptyList(),now))
+        assertNull(nextMedicationReminder(listOf(after.copy(scheduleStart="2026-02-31")),emptyList(),now))
+        assertNull(nextMedicationReminder(listOf(after.copy(scheduleEnd="2026-11-02")),emptyList(),now))
     }
     @Test fun archivedPrnAndDisabledNeverSchedule() {
         val base=Medication(reminders=true)

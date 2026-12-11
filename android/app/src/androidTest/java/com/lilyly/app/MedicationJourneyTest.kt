@@ -69,6 +69,49 @@ class MedicationJourneyTest {
             assertEquals("Taken",store.medicationLogs.single {it.medicationId=="weekday-fixture" && it.scheduledFor==at}.status)
         }
     }
+    @Test fun endingAndReopeningDateRangeKeepsEarlierDoseLogs() {
+        val today = LocalDate.now()
+        val at = today.atTime(6, 19).toString()
+        val end = today.minusDays(1)
+        val med = Medication(id="dated-fixture",name="Date range fixture",time="06:19,13:24",scheduleEnd=end.toString())
+        rule.runOnUiThread {
+            val store = AppStore(rule.activity)
+            store.addMedication(med)
+            store.addMedicationLog(MedicationLog(medicationId=med.id,scheduledFor=at,status="Taken",notes="Keep my notes"))
+            rule.activity.setContent { LilylyTheme(true) { MedicationTab(store) } }
+        }
+        val cabinet = rule.onNodeWithTag("medication-cabinet")
+        cabinet.performScrollToNode(hasText("Outside the saved schedule dates."))
+        rule.onNodeWithText("06:19 · Taken").assertIsDisplayed()
+        rule.onNodeWithText("13:24 · Not recorded").assertDoesNotExist()
+        rule.onNodeWithTag("edit-medication-dated-fixture").performClick()
+        rule.onNodeWithText("Clear end date").performScrollTo().performClick()
+        rule.onNodeWithTag("medication-start-date").performScrollTo().performClick()
+        // Select the initial value (today) in the Android date picker.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val positive = { automation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.firstOrNull() }
+        val previousFlags = automation.serviceInfo.flags
+        try {
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            }
+            rule.waitUntil(5000) { positive() != null }
+            assertTrue(positive()!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+        } finally {
+            automation.serviceInfo = automation.serviceInfo.apply { flags = previousFlags }
+        }
+        rule.onNodeWithText("Clear start date").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Save medication").performClick()
+        cabinet.performScrollToNode(hasText("13:24 · Not recorded"))
+        rule.onNodeWithText("13:24 · Not recorded").assertIsDisplayed()
+        rule.runOnIdle {
+            val loaded = AppStore(rule.activity)
+            val saved = loaded.medications.single { it.id == med.id }
+            assertEquals("",saved.scheduleEnd)
+            assertEquals(today.toString(),saved.scheduleStart)
+            assertEquals("Keep my notes",loaded.medicationLogs.single { it.medicationId == med.id && it.scheduledFor == at }.notes)
+        }
+    }
     @Test fun reminderPostsPrivateGenericNotificationWithoutLoggingADose() {
         val context=rule.activity
         val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
