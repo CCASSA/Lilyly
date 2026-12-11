@@ -1,1 +1,1 @@
-0.80 deliberate validation: reading time by recorded local start date with book/date filters, plus focused daily Cycle removal
+0.81 deliberate validation: scoped symptom dates copy with opt-in ratings, private destination and report content checks.

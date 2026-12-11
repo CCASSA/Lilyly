@@ -92,6 +92,7 @@ internal fun CycleObservationHistorySheet(logs: List<CycleLog>, today: LocalDate
                             TextButton(onClick = { chosen = null }) { Text("Back to symptoms") }
                             Text(name(symptom), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                             Text(days?.let { "Last $it days" } ?: "All dates", style = MaterialTheme.typography.bodySmall)
+                            CycleObservationCopyButton(name(symptom), entries[symptom].orEmpty(), today, days)
                         }
                         items(entries[symptom].orEmpty(), key = { "history-date:${it.date}" }) { visit ->
                             TextButton(onClick = { onEdit(visit.date) }) {
