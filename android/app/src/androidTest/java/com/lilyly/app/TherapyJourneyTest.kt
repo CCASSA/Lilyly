@@ -16,7 +16,7 @@ class TherapyJourneyTest {
     @Test fun prepareEditPracticeAndLinkWithoutDuplicatingOrOverwritingJournal() {
         lateinit var store:AppStore
         rule.runOnUiThread {store=AppStore(rule.activity);rule.activity.setContent {LilylyApp(store,openMedication=true)}}
-        rule.onNodeWithText("Therapy").performScrollTo().performClick()
+        rule.onNodeWithText("Therapy").assertIsDisplayed().performClick()
         rule.onNodeWithText("Prepare a session").performClick()
         rule.onNodeWithText("Session title").performTextReplacement("A quiet session fixture")
         rule.onNodeWithText("What I want to bring").performTextInput("A thought to remember")

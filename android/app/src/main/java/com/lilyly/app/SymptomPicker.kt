@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -43,6 +45,10 @@ internal fun SymptomPicker(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
+                val focus = LocalFocusManager.current
+                val listState = rememberLazyListState()
+                val activeQuery = query.trim()
+                LaunchedEffect(onlySelected, activeQuery) { listState.scrollToItem(0) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close symptom browser") }
@@ -51,9 +57,13 @@ internal fun SymptomPicker(
                     modifier = Modifier.fillMaxWidth(), trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
-                    FilterChip(onlySelected, { onlySelected = true; query = "" }, label = { Text("Selected (${selected.size})") })
+                    FilterChip(onlySelected, {
+                        focus.clearFocus()
+                        onlySelected = true
+                        query = ""
+                    }, label = { Text("Selected (${selected.size})") })
                 }
-                LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyColumn(Modifier.weight(1f).testTag("symptom-browser"), state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (onlySelected) {
                         val values = selected.filter { it.contains(query.trim(), true) }.sorted()
                         if (values.isEmpty()) item { Text(if (selected.isEmpty()) "Nothing selected yet. Open a group or search to begin." else "No selected observations match this search.") }

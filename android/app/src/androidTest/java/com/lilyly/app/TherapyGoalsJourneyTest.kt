@@ -29,7 +29,7 @@ class TherapyGoalsJourneyTest {
             store.addTherapyNote(TherapyNote(id="goal-session",title="A gentle session",goals="Keep these older words"))
             rule.activity.setContent {LilylyApp(store,openMedication=true)}
         }
-        rule.onNodeWithText("Therapy").performScrollTo().performClick()
+        rule.onNodeWithText("Therapy").assertIsDisplayed().performClick()
         rule.onNodeWithText("My growing things").performClick()
         rule.onNodeWithText("Plant a goal").performClick()
         rule.onNodeWithText("Keep intention").assertIsNotEnabled()

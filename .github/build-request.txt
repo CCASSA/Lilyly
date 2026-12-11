@@ -1,1 +1,1 @@
-0.33 deliberate retry: fix MDD versus PMDD word-boundary search; rerun unit and device journeys
+0.33 deliberate validation: reset symptom browsing position and verify Therapy through current Sanctuary tabs
