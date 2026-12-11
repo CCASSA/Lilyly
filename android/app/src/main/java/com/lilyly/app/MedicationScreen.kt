@@ -33,6 +33,7 @@ fun MedicationTab(store:AppStore) {
     val context=LocalContext.current
     var editing by rememberSaveable {mutableStateOf<String?>(null)}
     var entry by rememberSaveable {mutableStateOf<String?>(null)}
+    var stockId by rememberSaveable {mutableStateOf<String?>(null)}
     var day by rememberSaveable {mutableStateOf(LocalDate.now().toString())}
     var history by rememberSaveable {mutableStateOf(false)}
     var archived by rememberSaveable {mutableStateOf(false)}
@@ -87,6 +88,7 @@ fun MedicationTab(store:AppStore) {
                         }
                     }
                     if(med.remaining>=0) Text("${med.remaining} doses left · manually counted${if(med.remaining<=med.refillAt) " · refill check" else ""}",color=MaterialTheme.colorScheme.primary)
+                    TextButton(onClick={stockId=med.id},modifier=Modifier.testTag("stock-${med.id}")) {Text("Count & refill history")}
                     if(med.reason.isNotBlank()) Text(med.reason,style=MaterialTheme.typography.bodySmall)
                     if(med.reminders && med.active && !med.asNeeded) Text("Approximate reminders · ${medicationDaysLabel(med.scheduleDays)}",style=MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
@@ -149,7 +151,45 @@ fun MedicationTab(store:AppStore) {
             Text("Update the count after taking or refilling. Lilyly does not infer quantities from your prescribed dose.",style=MaterialTheme.typography.bodySmall)
             OutlinedTextField(med.reason,{change(med.copy(reason=it))},label={Text("Notes")})
             Row {Checkbox(med.active,{change(med.copy(active=it))});Text("Active · uncheck to archive")}
-        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time))) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={store.addMedication(med.copy(name=med.name.trim(),remaining=count.toIntOrNull() ?: -1,refillAt=threshold.toInt()));editing=null}) {Text("Save medication")}},dismissButton={TextButton(onClick={editing=null}) {Text("Cancel")}})
+        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time))) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={
+            val next=count.toIntOrNull() ?: -1
+            val saved=med.copy(name=med.name.trim(),refillAt=threshold.toInt())
+            store.addMedication(if(next==med.remaining) saved else recordStock(saved,next,if(next<0) StockUpdate.CLEARED else StockUpdate.COUNT))
+            editing=null
+        }) {Text("Save medication")}},dismissButton={TextButton(onClick={editing=null}) {Text("Cancel")}})
+    }
+    stockId?.let {id ->
+        store.medications.firstOrNull {it.id==id}?.let {med ->
+            var count by rememberSaveable(id) {mutableStateOf("")}
+            var refill by rememberSaveable(id) {mutableStateOf(false)}
+            val parsed=count.toIntOrNull()?.takeIf {it in 0..100000}
+            AlertDialog(onDismissRequest={stockId=null},title={Text("Count & refill history")},text={
+                LazyColumn(Modifier.testTag("stock-history"),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    item {
+                        Text(med.name,style=MaterialTheme.typography.titleMedium)
+                        if(med.remaining>=0)Text("Last count · ${med.remaining} doses")
+                        Text("Enter the total you counted. Saving a count does not change your prescription, reminders, or dose logs.",style=MaterialTheme.typography.bodySmall)
+                        if(med.active) {
+                            OutlinedTextField(count,{count=it.take(6)},label={Text("Total doses counted")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                FilterChip(!refill,{refill=false},label={Text("Manual count")})
+                                FilterChip(refill,{refill=true},label={Text("Refill")})
+                            }
+                        }
+                    }
+                    if(med.stockHistory.isEmpty()) item {Text("Earlier counts have no saved dates. New counts will appear here.")}
+                    items(med.stockHistory.asReversed()) {row ->
+                        val recorded=row.recordedAt.take(16).replace('T',' ')
+                        Text(if(row.count<0) "$recorded · Count cleared" else "$recorded · ${row.update.label} · ${row.count} doses")
+                    }
+                }
+            },confirmButton={
+                if(med.active)TextButton(enabled=parsed!=null,onClick={
+                    if(parsed!=null)store.addMedication(recordStock(med,parsed,if(refill) StockUpdate.REFILL else StockUpdate.COUNT))
+                    stockId=null
+                }) {Text("Save count")}
+            },dismissButton={TextButton(onClick={stockId=null}) {Text("Close")}})
+        }
     }
     entry?.let {raw ->
         val log=MedicationLog.fromJson(org.json.JSONObject(raw))

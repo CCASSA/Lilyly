@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.49.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.50.
 
 ## Current gaps to close
 
@@ -34,6 +34,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.47](https://github.com/CCASSA/Lilyly/actions/runs/48709432966): journal page selection and ordering for printable reading copies; 48 Android journeys.
 - [0.48](https://github.com/CCASSA/Lilyly/actions/runs/48711450251): included record dates by source and opt-in medication log coverage; 49 Android journeys.
 - [0.49](https://github.com/CCASSA/Lilyly/actions/runs/48712598077): twelve-position spreads, larger card view, and corrected arrangement for new Grimoire copies.
+- [0.50](https://github.com/CCASSA/Lilyly/actions/runs/48713751785): saved EPUB font, size and spacing, plus PDF zoom controls; 49 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

@@ -1,1 +1,1 @@
-0.50 deliberate validation: persistent EPUB appearance options and PDF zoom buttons
+0.51 deliberate validation: private manual medication count and refill history
