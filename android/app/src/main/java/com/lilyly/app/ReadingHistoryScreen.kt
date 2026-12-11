@@ -21,11 +21,13 @@ fun ReadingHistoryScreen(store:AppStore,onBack:()->Unit,onBook:(String,Int)->Uni
     var removing by remember {mutableStateOf<Pair<String,String>?>(null)}
     var window by rememberSaveable { mutableStateOf(ReadingWindow.ALL.name) }
     var filterId by rememberSaveable { mutableStateOf("") }
+    var byDay by rememberSaveable { mutableStateOf(false) }
     var showingBooks by remember { mutableStateOf(false) }
     val selectedBook = store.books.firstOrNull { it.id == filterId }
     val selectedWindow = ReadingWindow.valueOf(window)
     val filtered = selectedBook != null || selectedWindow != ReadingWindow.ALL
     val rows = readingHistoryRows(store.books, LocalDate.now(), selectedWindow, selectedBook?.id)
+    val days = if (byDay) readingDays(rows) else emptyList()
     val earlier=store.books.sumOf {(it.readingSeconds-it.sessions.sumOf {row->row.seconds}).coerceAtLeast(0)}
     Scaffold(topBar={TopAppBar(title={Text("Hours among the pages")},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back to shelves")}})}) {padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("reading-history"),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
@@ -38,6 +40,10 @@ fun ReadingHistoryScreen(store:AppStore,onBack:()->Unit,onBook:(String,Int)->Uni
             }
             item {
                 Text("Reading history", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!byDay, { byDay = false }, label = { Text("Sessions") })
+                    FilterChip(byDay, { byDay = true }, label = { Text("By day") })
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ReadingWindow.entries.forEach { period ->
                         FilterChip(selectedWindow == period, { window = period.name }, label = { Text(period.label) })
@@ -61,7 +67,23 @@ fun ReadingHistoryScreen(store:AppStore,onBack:()->Unit,onBook:(String,Int)->Uni
                 if (filtered) Text("No sessions match these filters.",style=MaterialTheme.typography.titleMedium)
                 else {Text("Your next chapter starts here",style=MaterialTheme.typography.headlineSmall);Text("Open a book and spend a little time with it. Your session will appear after you leave the reader.")}
             }
-            items(rows,key={"${it.book.id}-${it.session.id}"}) {(book,session,started) ->
+            if (byDay && days.isNotEmpty()) {
+                item {
+                    Text("${days.size} ${if (days.size == 1) "day" else "days"} with recorded reading",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text("Each session counts toward its local start date, even if it crosses midnight. Undated time from older versions is not included here.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                items(days, key = { "reading-day-${it.date}" }) { day ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BotanicalDivider()
+                        Text(day.date.format(DateTimeFormatter.ofPattern("d MMM yyyy")), style = MaterialTheme.typography.headlineSmall)
+                        Text(readingDuration(day.seconds), style = MaterialTheme.typography.titleLarge)
+                        Text("${day.sessionCount} ${if (day.sessionCount == 1) "session" else "sessions"} · ${day.bookCount} ${if (day.bookCount == 1) "book" else "books"}")
+                    }
+                }
+            }
+            if (!byDay) items(rows,key={"${it.book.id}-${it.session.id}"}) {(book,session,started) ->
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     BotanicalDivider()
                     Text(book.title,style=MaterialTheme.typography.headlineSmall)

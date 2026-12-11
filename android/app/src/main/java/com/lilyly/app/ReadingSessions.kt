@@ -53,6 +53,16 @@ internal fun readingHistoryRows(
     }.sortedByDescending { it.started.toInstant() }.toList()
 }
 
+internal data class ReadingDay(
+    val date: LocalDate, val seconds: Long, val sessionCount: Int, val bookCount: Int
+)
+
+/** Assign each foreground interval to its original local start date, not the device's current zone. */
+internal fun readingDays(rows: List<DatedReadingRow>): List<ReadingDay> =
+    rows.groupBy { it.started.toLocalDate() }.map { (day, entries) ->
+        ReadingDay(day, entries.sumOf { it.session.seconds }, entries.size, entries.distinctBy { it.book.id }.size)
+    }.sortedByDescending { it.date }
+
 fun readingDuration(seconds:Long):String {
     val value=seconds.coerceAtLeast(0)
     return when {value<60 -> "$value sec";value<3600 -> "${value/60} min";else -> "${value/3600} hr ${value%3600/60} min"}

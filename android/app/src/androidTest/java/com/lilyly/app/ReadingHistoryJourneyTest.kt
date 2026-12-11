@@ -49,6 +49,39 @@ class ReadingHistoryJourneyTest {
         rule.onNodeWithText("Time among your saved books").assertIsDisplayed()
         rule.runOnIdle { assertEquals(2, AppStore(rule.activity).books.sumOf { it.sessions.size }) }
     }
+    @Test fun byDayUsesFiltersWithoutCountingLegacyTimeOrHidingSessionControlsPermanently() {
+        rule.runOnUiThread {
+            val secure = SecurePreferences(rule.activity)
+            previous = mapOf("books" to secure.get("books", "[]"))
+            secure.writeBatch(mapOf("books" to "[]"))
+            val store = AppStore(rule.activity)
+            val start = LocalDate.now().minusDays(1).atTime(23, 58).atOffset(ZoneOffset.ofHours(2))
+            fun book(id: String, title: String, seconds: Long) =
+                keepReadingSession(LibraryBook(id=id,title=title,format="PDF",units=3,readingSeconds=600),
+                    ReadingSession(startedAt=start.toString(),endedAt=start.plusSeconds(seconds).toString(),
+                        seconds=seconds,firstPosition=0,lastPosition=1))
+            store.saveBook(book("day-a", "Book A", 180))
+            store.saveBook(book("day-b", "Book B", 240))
+            rule.activity.setContent { LilylyTheme(true) { ReadingHistoryScreen(store, {}, { _, _ -> }) } }
+        }
+        val list = rule.onNodeWithTag("reading-history")
+        list.performScrollToNode(hasText("By day"))
+        rule.onNodeWithText("By day").performClick()
+        list.performScrollToNode(hasText("2 sessions · 2 books"))
+        rule.onNodeWithText("2 sessions · 2 books").assertIsDisplayed()
+        list.performScrollToNode(hasText("7 min"))
+        rule.onNodeWithText("7 min").assertIsDisplayed()
+        list.performScrollToNode(hasText("All books"))
+        rule.onNodeWithText("All books").performClick()
+        rule.onNodeWithText("Book B").performClick()
+        list.performScrollToNode(hasText("1 session · 1 book"))
+        rule.onNodeWithText("1 session · 1 book").assertIsDisplayed()
+        list.performScrollToNode(hasText("Sessions"))
+        rule.onNodeWithText("Sessions").performClick()
+        list.performScrollToNode(hasText("Remove session"))
+        rule.onNodeWithText("Remove session").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(2, AppStore(rule.activity).books.sumOf { it.sessions.size }) }
+    }
     @Test fun datedSessionsKeepLegacyTimeAndOpenTheirRecordedPlace() {
         var opened=""
         rule.runOnUiThread {

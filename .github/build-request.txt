@@ -1,1 +1,1 @@
-0.79 deliberate validation: confirm removal of a selected Cycle day without affecting its pregnancy note or other dates
+0.80 deliberate validation: reading time by recorded local start date with book/date filters, plus focused daily Cycle removal

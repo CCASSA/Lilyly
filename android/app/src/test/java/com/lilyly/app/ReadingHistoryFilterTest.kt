@@ -19,4 +19,24 @@ class ReadingHistoryFilterTest {
         assertEquals(2, readingHistoryRows(listOf(a,b),today).size)
         assertEquals(999L,a.readingSeconds)
     }
+
+    @Test fun dailyTotalsUseRecordedDateCountBooksOnceAndExcludeUndatedTime() {
+        val today = LocalDate.of(2026, 12, 11)
+        fun session(id: String, start: String, end: String = start, seconds: Long = 60) =
+            ReadingSession(id, start, end, seconds, 0, 0)
+        val a = LibraryBook(id="a", title="Same title", format="PDF", units=2, readingSeconds=900, sessions=listOf(
+            session("one", "2026-12-10T23:59:00+02:00", "2026-12-11T00:01:00+02:00", 120),
+            session("two", "2026-12-10T01:00:00+14:00"),
+            session("earlier", "2026-11-01T10:00:00+02:00")
+        ))
+        val b = LibraryBook(id="b", title="Same title", format="PDF", units=2, readingSeconds=120, sessions=listOf(
+            session("three", "2026-12-10T10:00:00-10:00"),
+            session("four", "2026-12-11T01:00:00+14:00")
+        ))
+        val recent = readingHistoryRows(listOf(a,b), today, ReadingWindow.WEEK)
+        assertEquals(listOf(ReadingDay(today,60,1,1), ReadingDay(today.minusDays(1),240,3,2)), readingDays(recent))
+        val onlyA = readingHistoryRows(listOf(a,b), today, ReadingWindow.WEEK, "a")
+        assertEquals(listOf(ReadingDay(today.minusDays(1),180,2,1)), readingDays(onlyA))
+        assertTrue(readingDays(emptyList()).isEmpty())
+    }
 }
