@@ -3,6 +3,18 @@ import org.junit.Test
 import org.junit.Assert.*
 class DayThreadsTest {
     private fun threads(mind:List<MentalCheckIn> = emptyList(),sleeps:List<SleepRecord> = emptyList(),doses:List<MedicationLog> = emptyList(),pages:List<JournalEntry> = emptyList())=dayThreads(emptyList(),mind,sleeps,emptyList(),doses,pages,emptyList(),emptyList())
+    @Test fun homeTestResultsAreExplicitAndStayOnTheirRecordedDate() {
+        val recorded = CycleLog(id = "home-tests", date = "2026-10-09", pregnancyTest = HomeTestResult.UNCLEAR, ovulationTest = HomeTestResult.NEGATIVE)
+        val saved = CycleLog.fromJson(recorded.toJson())
+        assertEquals(recorded, saved)
+        val legacy = CycleLog.fromJson(recorded.toJson().apply { remove("pregnancyTest"); remove("ovulationTest") })
+        assertTrue(legacy.recordedHomeTests().isEmpty())
+        assertEquals(HomeTestResult.NOT_RECORDED, HomeTestResult.fromStored("UNRECOGNISED"))
+        val row = dayThreads(listOf(saved), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()).single()
+        assertEquals("2026-10-09", row.date)
+        assertTrue(row.detail.contains("Pregnancy test · Unclear / invalid"))
+        assertTrue(row.detail.contains("Ovulation test · Negative"))
+    }
     @Test fun missingRatingsAreNotInventedAndCrossMidnightSleepUsesWakeDate() {
         val rows=threads(mind=listOf(MentalCheckIn(dateTime="2026-10-09T10:00",feelings=setOf("Calm"),detailedRatings=false)),sleeps=listOf(SleepRecord(bedtime="2026-10-08T23:00",wakeTime="2026-10-09T07:00")))
         assertEquals(setOf("2026-10-09"),rows.map {it.date}.toSet());assertEquals("Calm",rows.first {it.category=="Sanctuary"}.detail)

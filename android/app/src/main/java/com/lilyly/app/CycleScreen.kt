@@ -252,6 +252,7 @@ private fun DailyConnections(store: AppStore, date: LocalDate, pattern: CyclePat
         log?.let {
             if (it.period || it.spotting) Text(if (it.spotting) "Body · spotting" else "Body · ${it.flow.lowercase()} bleeding")
             if (it.selections.isNotEmpty()) Text(it.selections.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            it.recordedHomeTests().forEach { result -> Text(result, style = MaterialTheme.typography.bodySmall) }
             if (it.symptoms.isNotBlank()) Text(it.symptoms)
             if (it.sleepHours > 0 && it.sleepHours.isFinite()) Text("Sleep · ${it.sleepHours} hours")
             if (it.notes.isNotBlank()) Text(it.notes, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))

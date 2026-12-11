@@ -59,6 +59,12 @@ class SymptomBrowserJourneyTest {
         rule.onNodeWithText(contraception).performClick()
         rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Hormonal"))
         rule.onNodeWithText("Hormonal").performClick()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Home test results"))
+        rule.onNodeWithText("Home test results").performClick()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasContentDescription("Pregnancy test: Unclear / invalid"))
+        rule.onNodeWithContentDescription("Pregnancy test: Unclear / invalid").performClick()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasContentDescription("Ovulation test: Negative"))
+        rule.onNodeWithContentDescription("Ovulation test: Negative").performClick()
         rule.onNodeWithText("Save this day").performClick()
         rule.runOnIdle {
             val saved = AppStore(rule.activity).cycleLogs.single { it.date == day.toString() }
@@ -66,6 +72,8 @@ class SymptomBrowserJourneyTest {
             assertEquals("Heavy", saved.flow)
             assertTrue(saved.period)
             assertEquals(CycleContraception.HORMONAL, saved.contraceptionOnDate)
+            assertEquals(HomeTestResult.UNCLEAR, saved.pregnancyTest)
+            assertEquals(HomeTestResult.NEGATIVE, saved.ovulationTest)
             assertEquals(initialContraception, AppStore(rule.activity).cyclePreferences.contraception)
             assertEquals(setOf("My earlier label", "Pain passing stool"), saved.selections)
         }

@@ -36,6 +36,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
     var browseSymptoms by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(false) }
+    var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
@@ -97,6 +98,17 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         }
                     }
                     item {
+                        TextButton(onClick = { testsExpanded = !testsExpanded }) {
+                            val count = log.recordedHomeTests().size
+                            Text(if (count == 0) "Home test results" else "Home test results · $count recorded")
+                        }
+                        if (testsExpanded) {
+                            Text("Optional results as you read them. These do not change Cycle mode or estimates.", style = MaterialTheme.typography.bodySmall)
+                            HomeTestChoices("Pregnancy test", log.pregnancyTest) { update(log.copy(pregnancyTest = it)) }
+                            HomeTestChoices("Ovulation test", log.ovulationTest) { update(log.copy(ovulationTest = it)) }
+                        }
+                    }
+                    item {
                         TextButton(onClick = { details = !details }) { Text(if (details) "Close detailed observations" else "Optional ratings, temperature & detailed notes") }
                     }
                     if (details || store.cyclePreferences.mode=="Trying to conceive") item {
@@ -147,6 +159,20 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
         previous = store.cycleLogs.flatMap { it.selections }.toSet(),
         onChange = { update(log.copy(selections = it)) }, onClose = { browseSymptoms = false })
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeTestChoices(label: String, selected: HomeTestResult, onSelect: (HomeTestResult) -> Unit) {
+    Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HomeTestResult.entries.forEach { result ->
+            FilterChip(
+                selected == result, { onSelect(result) }, label = { Text(result.label) },
+                modifier = Modifier.semantics { contentDescription = "$label: ${result.label}" }
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

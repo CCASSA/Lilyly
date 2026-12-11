@@ -58,6 +58,15 @@ enum class CycleContraception(val label: String, val excludesPhaseComparison: Bo
     }
 }
 
+enum class HomeTestResult(val label: String) {
+    NOT_RECORDED("Not recorded"), NEGATIVE("Negative"), POSITIVE("Positive"),
+    UNCLEAR("Unclear / invalid");
+
+    companion object {
+        fun fromStored(value: String) = entries.firstOrNull { it.name == value } ?: NOT_RECORDED
+    }
+}
+
 data class CycleLog(
     val id: String = UUID.randomUUID().toString(),
     var date: String = LocalDate.now().toString(),
@@ -79,14 +88,22 @@ data class CycleLog(
     val selections: Set<String> = emptySet(),
     val wakingTemperature: String = "",
     val ratingsRecorded: Boolean = false,
-    val contraceptionOnDate: CycleContraception = CycleContraception.NOT_RECORDED
+    val contraceptionOnDate: CycleContraception = CycleContraception.NOT_RECORDED,
+    val pregnancyTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
+    val ovulationTest: HomeTestResult = HomeTestResult.NOT_RECORDED
 ) {
+    fun recordedHomeTests() = buildList {
+        if (pregnancyTest != HomeTestResult.NOT_RECORDED) add("Pregnancy test · ${pregnancyTest.label}")
+        if (ovulationTest != HomeTestResult.NOT_RECORDED) add("Ovulation test · ${ovulationTest.label}")
+    }
+
     fun toJson() = JSONObject().put("id", id).put("date", date).put("period", period).put("spotting", spotting).put("flow", flow)
         .put("mood", mood).put("pain", pain).put("energy", energy).put("sleepHours", sleepHours)
         .put("cravings", cravings).put("discharge", discharge).put("libido", libido).put("symptoms", symptoms)
         .put("sexualActivity", sexualActivity).put("testNotes", testNotes).put("medicationNotes", medicationNotes).put("notes", notes)
         .put("selections", JSONArray(selections.toList())).put("ratingsRecorded", ratingsRecorded).put("wakingTemperature",wakingTemperature)
         .put("contraceptionOnDate", contraceptionOnDate.name)
+        .put("pregnancyTest", pregnancyTest.name).put("ovulationTest", ovulationTest.name)
 
     companion object {
         fun fromJson(o: JSONObject) = CycleLog(
@@ -99,7 +116,9 @@ data class CycleLog(
             selections = o.optJSONArray("selections")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet(),
             wakingTemperature = o.optString("wakingTemperature", "").takeIf { validWakingTemperature(it) }.orEmpty(),
             ratingsRecorded = o.optBoolean("ratingsRecorded", false),
-            contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate"))
+            contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate")),
+            pregnancyTest = HomeTestResult.fromStored(o.optString("pregnancyTest")),
+            ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest"))
         )
     }
 }
