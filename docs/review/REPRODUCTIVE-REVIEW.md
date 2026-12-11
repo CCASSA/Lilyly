@@ -2,6 +2,8 @@
 
 **Status: Not clinically reviewed or localized.** This packet describes the vocabulary and UI in the English preview, not instructions for managing symptoms. It has no personal data, case histories, or real screenshots. Nothing has been sent to a reviewer.
 
+For a country-scoped starting point, see the [Namibia English maternity care pilot](NAMIBIA-ENGLISH-CARE-PILOT.md).
+
 ## Start with the two parts that could cause harm if misunderstood
 
 1. **Care messages:** review the exact copy and triggering paths in [ReproductiveCareNote.kt](../../android/app/src/main/java/com/lilyly/app/ReproductiveCareNote.kt) and [ObservationCareNote in SymptomPicker.kt](../../android/app/src/main/java/com/lilyly/app/SymptomPicker.kt). Evaluate urgency, intended audience, conditional qualifiers, and whether the available fallback is realistic in each publication region. Contrast urgent and routine wording. Walk through pregnancy not yet confirmed, optional pregnancy mode, postpartum history, and selections that trigger overlapping messages. Check the generic support message as well as the maternity rules. No selections can establish a diagnosis or whether a person has an emergency.
