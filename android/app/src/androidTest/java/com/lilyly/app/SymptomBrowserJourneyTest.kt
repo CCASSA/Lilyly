@@ -19,6 +19,35 @@ import java.time.LocalDate
 
 class SymptomBrowserJourneyTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @Test fun recentCycleLabelsRemainUncheckedUntilPickedAndOldLogsStayUnchanged() {
+        val date=LocalDate.now().minusDays(1)
+        val earlier=date.minusDays(1)
+        val newer=date.plusDays(1)
+        val recentLabel="My recurring observation"
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("cycle" to secure.get("cycle","[]"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store=AppStore(rule.activity)
+                store.upsertCycle(CycleLog(date=earlier.toString(),selections=setOf(recentLabel)))
+                store.upsertCycle(CycleLog(date=newer.toString(),selections=setOf("Newer day should not appear")))
+                rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(store,date,{},openSymptoms=true) } }
+            }
+            rule.onNodeWithText("Recently logged").performClick()
+            rule.onNodeWithText("Newer day should not appear").assertDoesNotExist()
+            rule.onNodeWithText(recentLabel).assertIsOff().performClick().assertIsOn()
+            rule.onNodeWithText("Done · 1 selected").performClick()
+            rule.runOnUiThread {assertNull(AppStore(rule.activity).cycleLogs.firstOrNull {it.date==date.toString()})}
+            rule.onNodeWithText("Save this day").performClick()
+            rule.runOnUiThread {
+                val logs=AppStore(rule.activity).cycleLogs.associateBy {it.date}
+                assertEquals(setOf(recentLabel),logs.getValue(date.toString()).selections)
+                assertEquals(setOf(recentLabel),logs.getValue(earlier.toString()).selections)
+            }
+        } finally {rule.runOnUiThread { if(previous.isNotEmpty()) SecurePreferences(rule.activity).writeBatch(previous) }}
+    }
     @Test fun largeTextKeepsSearchCheckboxAndDoneUsable() {
         rule.runOnUiThread {
             rule.activity.setContent {

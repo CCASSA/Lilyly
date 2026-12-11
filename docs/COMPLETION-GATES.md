@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.65.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.66.
 
 ## Current gaps to close
 
@@ -45,6 +45,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.62](https://github.com/CCASSA/Lilyly/actions/runs/48734313891): persistent Inspiration boards with rename and nondestructive removal; 58 Android journeys.
 - [0.63](https://github.com/CCASSA/Lilyly/actions/runs/48736336269): freeform Tarot layouts saved with the reading and grimoire copy; 59 Android journeys.
 - [0.65](https://github.com/CCASSA/Lilyly/actions/runs/48739716444): explicit Android-managed backup exclusions and main-thread visual scrapbook export; 60 Android journeys and [production split install on emulator](https://github.com/CCASSA/Lilyly/actions/runs/48739716419).
+- [0.66](https://github.com/CCASSA/Lilyly/actions/runs/48742254025): limited display of calendar phase estimates without restricting logs; 61 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

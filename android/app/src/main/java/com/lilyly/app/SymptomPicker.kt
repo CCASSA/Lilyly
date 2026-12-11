@@ -31,12 +31,13 @@ import androidx.compose.ui.window.DialogProperties
 internal fun SymptomPicker(
     title: String, groups: List<TrackingGroup>, selected: Set<String>, previous: Set<String> = emptySet(),
     onChange: (Set<String>) -> Unit, onClose: () -> Unit,
-    showReproductiveCare: Boolean = false, pregnancyContext: Boolean = false
+    showReproductiveCare: Boolean = false, pregnancyContext: Boolean = false,
+    recent: List<String> = emptyList()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
     var collapsedSearchGroups by rememberSaveable(query) { mutableStateOf(emptyList<String>()) }
-    var onlySelected by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf("browse") }
     var custom by rememberSaveable { mutableStateOf("") }
     var showCustom by rememberSaveable { mutableStateOf(false) }
     var sourceError by remember { mutableStateOf(false) }
@@ -44,7 +45,7 @@ internal fun SymptomPicker(
     val known = remember(groups) { groups.flatMap { it.choices }.toSet() }
     val personal = (previous + selected).filterNot { it in known }.sorted()
     val allGroups = if (personal.isEmpty()) groups else listOf(TrackingGroup("personal", "Your own observations", "Your saved custom labels and earlier observations.", personal)) + groups
-    val matches = matchingTrackingGroups(allGroups, query)
+    val matches = remember(allGroups, query) { matchingTrackingGroups(allGroups, query) }
     fun toggle(value: String) { onChange(if (value in selected) selected - value else selected + value) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -60,7 +61,7 @@ internal fun SymptomPicker(
                 }
                 val listState = rememberLazyListState()
                 val activeQuery = query.trim()
-                LaunchedEffect(onlySelected, activeQuery) { listState.scrollToItem(0) }
+                LaunchedEffect(tab, activeQuery) { listState.scrollToItem(0) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close symptom browser") }
@@ -70,10 +71,15 @@ internal fun SymptomPicker(
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear symptom search") } })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!onlySelected, { onlySelected = false }, label = { Text("Browse groups") })
-                    FilterChip(onlySelected, {
+                    FilterChip(tab=="browse", { tab = "browse" }, label = { Text("Browse groups") })
+                    if(recent.isNotEmpty() || tab=="recent") FilterChip(tab=="recent", {
                         focus.clearFocus()
-                        onlySelected = true
+                        tab="recent"
+                        query=""
+                    }, label = { Text("Recently logged") })
+                    FilterChip(tab=="selected", {
+                        focus.clearFocus()
+                        tab = "selected"
                         query = ""
                     }, label = { Text("Selected (${selected.size})") })
                 }
@@ -81,13 +87,23 @@ internal fun SymptomPicker(
                     if(showReproductiveCare && reproductiveCareMessages(selected,pregnancyContext).isNotEmpty()) item("reproductive-care") {
                         ReproductiveCareNote(selected,pregnancyContext)
                     }
-                    if(showReproductiveCare && activeQuery.isEmpty() && !onlySelected) item("reproductive-intro") {
+                    if(showReproductiveCare && activeQuery.isEmpty() && tab=="browse") item("reproductive-intro") {
                         Text("Any group is available whether or not you bleed, are pregnant, have a uterus, or have a diagnosis. Search or add your own words.",style=MaterialTheme.typography.bodySmall)
                     }
-                    if (onlySelected) {
-                        val values = selected.filter { matchesObservation(it,query) }.sorted()
-                        if (values.isEmpty()) item { Text(if (selected.isEmpty()) "Nothing selected yet. Open a group or search to begin." else "No selected observations match this search.") }
-                        items(values, key = { "selected:$it" }) { value -> SymptomCheckRow(value, true) { toggle(value) } }
+                    if (tab!="browse") {
+                        val filteringRecent=tab=="recent"
+                        val values=(if(filteringRecent) recent else selected.sorted()).filter { matchesObservation(it,query) }
+                        if(filteringRecent) item("recent-note") {
+                            Text("From your own nearby saved logs (up to 30 days back). Nothing is added unless you select it.",style=MaterialTheme.typography.bodySmall)
+                        }
+                        if (values.isEmpty()) item {
+                            Text(when {
+                                filteringRecent -> "No recently logged observations match."
+                                selected.isEmpty() -> "Nothing selected yet. Open a group or search to begin."
+                                else -> "No selected observations match this search."
+                            })
+                        }
+                        items(values, key = { "$tab:$it" }) { value -> SymptomCheckRow(value, value in selected) { toggle(value) } }
                     } else {
                         if (matches.isEmpty()) item { Text("No matching observations. Try another word or add your own below.") }
                         matches.forEach { group ->

@@ -187,7 +187,10 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
         log.selections,
         previous = store.cycleLogs.flatMap { it.selections }.toSet(),
         onChange = { update(log.copy(selections = it)) }, onClose = { browseSymptoms = false },
-        showReproductiveCare = true, pregnancyContext = store.cyclePreferences.mode=="Pregnancy")
+        showReproductiveCare = true, pregnancyContext = store.cyclePreferences.mode=="Pregnancy",
+        recent = recentObservationLabels(store.cycleLogs.mapNotNull { row ->
+            runCatching {LocalDate.parse(row.date)}.getOrNull()?.let {it to row.selections}
+        },date.minusDays(1)))
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
 }
 

@@ -1,1 +1,1 @@
-0.66 deliberate validation: hide unsupported cycle-phase and fertility overlays
+0.67 deliberate validation: recent symptom shortcuts and flexible local search

@@ -5,6 +5,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SymptomCatalogTest {
+    @Test fun reorderedAndPartialSearchFindsLabelsAndAliases() {
+        assertTrue(matchesObservation("Itchy palms or soles","soles itchy"))
+        assertTrue(matchesObservation("Caesarean scar pain","scar cesarean"))
+        assertTrue(matchesObservation("Baby moving less than usual","mov foetal"))
+        assertFalse(matchesObservation("Baby moving less than usual","fetal unusual spotting"))
+    }
+    @Test fun recentsUseOnlySavedLabelsOnOrBeforeTheReferenceDay() {
+        val day=java.time.LocalDate.of(2026,12,11)
+        val entries=listOf(
+            day.plusDays(1) to setOf("Future"),
+            day.minusDays(29) to setOf("Last in range"),
+            day.minusDays(30) to setOf("Older"),
+            day.minusDays(1) to setOf("My own words",""),
+            day.minusDays(2) to setOf("My own words","Fatigue")
+        )
+        assertEquals(listOf("My own words","Fatigue","Last in range"),recentObservationLabels(entries,day))
+        assertEquals(listOf("My own words","Fatigue"),recentObservationLabels(entries,day,limit=2))
+    }
     @Test fun searchFindsInternalCompulsionsAndConditionAbbreviations() {
         assertTrue(matchingTrackingGroups(mindTrackingGroups, "mental reviewing").single().id == "ocd")
         assertTrue(matchingTrackingGroups(mindTrackingGroups, " MDD ").single().choices.contains("Moving or speaking slowly"))
