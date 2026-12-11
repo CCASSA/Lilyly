@@ -1,1 +1,1 @@
-0.65 deliberate validation: post scrapbook rendering and export UI work on Android main
+0.66 deliberate validation: hide unsupported cycle-phase and fertility overlays

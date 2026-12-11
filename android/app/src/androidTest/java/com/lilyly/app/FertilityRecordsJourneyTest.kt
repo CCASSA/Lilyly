@@ -15,6 +15,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FertilityRecordsJourneyTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    @Test fun sparseHistoryHidesPhaseHintsButKeepsTheLogReachable() {
+        val today=LocalDate.now()
+        val start=today.minusDays(13).toString()
+        var previous=emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure=SecurePreferences(rule.activity)
+                previous=mapOf("settings" to secure.get("settings","{}"),"cycle" to secure.get("cycle","[]"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store=AppStore(rule.activity)
+                store.upsertCycle(CycleLog(date=start,period=true))
+                store.updateCyclePreferences(CyclePreferences(mode="Trying to conceive"))
+                rule.activity.setContent {MaterialTheme {CycleScreen(store)}}
+            }
+            val garden=rule.onNodeWithTag("cycle-screen")
+            garden.performScrollToNode(hasText("Lilyly waits for three completed cycle intervals",substring=true))
+            rule.onNodeWithText("Day 14 · Phase not estimated").assertExists()
+            rule.onNodeWithText("Estimated phases").assertDoesNotExist()
+            garden.performScrollToNode(hasContentDescription(today.toString(),substring=true).and(hasContentDescription("Open daily log",substring=true)))
+            val day=hasContentDescription(today.toString(),substring=true).and(hasContentDescription("Open daily log",substring=true))
+            rule.onNode(day).assert(!hasContentDescription("estimated ovulation",substring=true)).performClick()
+            rule.onNodeWithText("Daily cycle log").assertIsDisplayed()
+            rule.runOnUiThread {assertEquals(start,AppStore(rule.activity).cycleLogs.single().date)}
+        } finally {rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}}
+    }
 
     @Test fun showsOnlyLoggedReadingsAndOpensTheMatchingDay() {
         val today=LocalDate.now()

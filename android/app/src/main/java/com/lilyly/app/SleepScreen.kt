@@ -78,7 +78,7 @@ fun SleepScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntry) -
                         val feelings=store.mentalCheckIns.filter { it.dateTime.startsWith(r.date) }.flatMap { it.feelings }.distinct()
                         if(feelings.isNotEmpty()) Text("Sanctuary · ${feelings.joinToString(" · ")}",style=MaterialTheme.typography.bodySmall)
                         val pattern=cyclePatternFromLogs(store.cycleLogs,store.cyclePreferences)
-                        val day=cycleDayState(LocalDate.parse(r.date),pattern,store.cyclePreferences)
+                        val day=displayedCycleDayState(LocalDate.parse(r.date),pattern,store.cyclePreferences)
                         if(day.day!=null) Text("Cycle day ${day.day} · ${day.phase}",style=MaterialTheme.typography.bodySmall)
                         if(r.dream.isNotBlank()) TextButton(onClick={onJournal(store.journalDream(r))}) {Text(if(store.journalEntries.any {it.id==r.journalId}) "Open dream page" else "Make a dream page")}
                         BotanicalDivider()

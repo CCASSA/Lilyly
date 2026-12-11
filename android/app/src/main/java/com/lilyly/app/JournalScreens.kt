@@ -203,7 +203,7 @@ fun JournalEditorScreen(
                 item {
                     val date = LocalDate.now()
                     val pattern = cyclePatternFromLogs(store.cycleLogs, store.cyclePreferences)
-                    val state = cycleDayState(date, pattern, store.cyclePreferences)
+                    val state = displayedCycleDayState(date, pattern, store.cyclePreferences)
                     val mind = store.mentalCheckIns.filter { it.dateTime.startsWith(date.toString()) }.maxByOrNull { it.dateTime }
                     val stamp = "$date\n${moonPhaseName(date.atTime(12, 0))}\n${state.day?.let { "Cycle day $it · " } ?: ""}${state.phase}" + (mind?.feelings?.takeIf { it.isNotEmpty() }?.joinToString(" · ")?.let { "\n$it" } ?: "")
                     TextButton(onClick={choosingInspiration=true}) {Text("+ Inspiration")}

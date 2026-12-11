@@ -52,8 +52,9 @@ private fun phaseColor(state: CycleDayState): Color = when {
     state.predictedPeriod -> Rose
     state.ovulation -> Gold
     state.fertile -> Sage
-    state.phase == "Menstrual phase" -> Rose
-    state.phase == "Follicular phase" -> Sage
+    state.phase == "Estimated menstrual phase" -> Rose
+    state.phase == "Estimated follicular phase" -> Sage
+    state.phase == noPhaseEstimate -> Color(0xFF9A959E)
     else -> Lavender
 }
 
@@ -75,6 +76,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     val selected = LocalDate.parse(selectedText)
     val prefs = store.cyclePreferences
     val pattern = cyclePatternFromLogs(store.cycleLogs, prefs, today)
+    val phaseConfidence=phaseDisplayConfidence(pattern,prefs)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("cycle-screen"), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -102,12 +104,13 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
                     TextButton(onClick = { settings = true }) { Text("Add a due date (optional)") }
                 }
             }
-            Text(when {
-                prefs.mode == "Pregnancy" -> "Cycle predictions are paused. Your daily body journal stays open."
-                pattern.starts.isEmpty() -> "Begin with your last period. A little history helps this garden grow."
-                pattern.irregular -> "Your recorded cycles vary. Timing is less predictable; fertility markers are hidden."
-                prefs.contraception == "Hormonal" -> "Hormonal contraception can change bleeding patterns. Fertility markers are hidden."
-                else -> "Timing is estimated${if (pattern.samples == 0 || !prefs.useHistory) " from your settings" else " from ${pattern.samples} recorded intervals"}. It cannot confirm ovulation or be used as contraception."
+            Text(when (phaseConfidence) {
+                PhaseDisplayConfidence.PAUSED -> "Cycle predictions are paused. Your daily body journal stays open."
+                PhaseDisplayConfidence.NO_LOGS -> "You can log symptoms without recording a period. Add a period start if you want to track cycle days."
+                PhaseDisplayConfidence.VARIABLE_INTERVALS -> "Your recorded cycles vary. Lilyly hides phase and fertility estimates, but keeps your records."
+                PhaseDisplayConfidence.CONTRACEPTION_CONTEXT -> "Your selected contraception context makes calendar phase and fertility estimates less useful. Lilyly hides them."
+                PhaseDisplayConfidence.SPARSE_HISTORY -> "Lilyly waits for three completed cycle intervals before showing phase or fertility estimates. You can still log symptoms, temperatures and tests."
+                PhaseDisplayConfidence.ESTIMATE -> "Timing is estimated${if (!prefs.useHistory) " from your settings" else " from ${pattern.samples} recorded intervals"}. It cannot confirm ovulation or be used as contraception."
             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
@@ -130,7 +133,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
                         if (number !in 1..month.lengthOfMonth()) Spacer(Modifier.weight(1f).height(66.dp)) else {
                             val date = month.atDay(number)
                             val log = store.cycleLogs.firstOrNull { it.date == date.toString() }
-                            val state = cycleDayState(date, pattern, prefs)
+                            val state = displayedCycleDayState(date, pattern, prefs)
                             val prediction = state.predictedPeriod && !date.isBefore(today) && log?.period != true
                             val color = if (log?.period == true || log?.spotting == true) Rose else phaseColor(state)
                             val description = "$date${if (date == today) ", today" else ""}${if (log?.period == true) ", recorded period" else if (prediction) ", estimated period" else ""}${if (state.fertile) ", estimated fertile window" else ""}${if (state.ovulation) ", estimated ovulation" else ""}${if (log != null) ", has a log" else ""}. Open daily log"
@@ -159,7 +162,9 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
                     }
                 }
             }
-            Text("● Recorded bleeding    ◌ Estimated period\nLeaf · estimated fertile window    ⊙ Estimated ovulation", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+            Text(if(prefs.mode=="Pregnancy") "● Recorded bleeding" else "● Recorded bleeding    ◌ Estimated period"+
+                if(phaseConfidence==PhaseDisplayConfidence.ESTIMATE) "\nLeaf · estimated fertile window    ⊙ Estimated ovulation" else "",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
         }
         item { DailyConnections(store, selected, pattern) }
         item { CycleTrends(store, pattern) }
@@ -201,7 +206,8 @@ internal fun BotanicalDivider() {
 
 @Composable
 private fun CycleWheel(today: LocalDate, pattern: CyclePattern, prefs: CyclePreferences, onLog: () -> Unit) {
-    val state = cycleDayState(today, pattern, prefs)
+    val state = displayedCycleDayState(today, pattern, prefs)
+    val showPhases=phaseDisplayConfidence(pattern,prefs)==PhaseDisplayConfidence.ESTIMATE
     val last = pattern.starts.lastOrNull { !it.isAfter(today) }
     val until = last?.let { ChronoUnit.DAYS.between(today, it.plusDays(pattern.length.toLong())).toInt() }
     val title = when {
@@ -234,7 +240,7 @@ private fun CycleWheel(today: LocalDate, pattern: CyclePattern, prefs: CyclePref
                 val day = i + 1
                 val ov = pattern.length - prefs.lutealLength
                 val color = when {
-                    last == null || prefs.mode == "Pregnancy" -> ink.copy(alpha = .45f)
+                    last == null || !showPhases -> ink.copy(alpha = .45f)
                     day <= prefs.periodLength -> Rose
                     day < ov - 1 -> Sage
                     day <= ov + 1 -> Gold
@@ -256,10 +262,11 @@ private fun CycleWheel(today: LocalDate, pattern: CyclePattern, prefs: CyclePref
             Text(if (state.day != null) "Day ${state.day} · ${state.phase.removeSuffix(" phase")}" else "A space to listen", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
             FilledTonalButton(onClick = onLog) { Text("Log today") }
-            if (until != null && until in 1..prefs.pmsDays && prefs.mode != "Pregnancy") Text("Possible premenstrual days", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+            if (until != null && until in 1..prefs.pmsDays && showPhases) Text("Possible premenstrual days", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
         }
     }
-    if (prefs.mode != "Pregnancy") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+    if (showPhases) Text("Estimated phases",style=MaterialTheme.typography.labelSmall)
+    if (showPhases) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         listOf("Menstrual" to Rose, "Follicular" to Sage, "Ovulatory" to Gold, "Luteal" to Lavender).forEach { (label, color) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(5.dp).background(color, CircleShape)); Text(label, style = MaterialTheme.typography.labelSmall) }
         }
@@ -277,7 +284,7 @@ private fun DailyConnections(store: AppStore, date: LocalDate, pattern: CyclePat
     Column {
         BotanicalDivider()
         Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
-        val state = cycleDayState(date, pattern, store.cyclePreferences)
+        val state = displayedCycleDayState(date, pattern, store.cyclePreferences)
         Text("${state.day?.let { "Cycle day $it · " } ?: ""}${state.phase}", color = MaterialTheme.colorScheme.primary)
         Text("☾ ${moonPhaseName(date.atTime(12, 0))} · approximate", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(12.dp))
@@ -326,8 +333,8 @@ private fun CycleTrends(store: AppStore, pattern: CyclePattern) {
                 val top = 8.dp.toPx()
                 val dx = size.width / 30f
                 for (i in 0..29) {
-                    val state = cycleDayState(first.plusDays(i.toLong()), pattern, store.cyclePreferences)
-                    if (state.day != null) drawRect(phaseColor(state).copy(alpha = .10f), Offset(i * dx, top), Size(dx, bottom - top))
+                    val state = displayedCycleDayState(first.plusDays(i.toLong()), pattern, store.cyclePreferences)
+                    if (state.phase.startsWith("Estimated ") && state.phase.endsWith(" phase")) drawRect(phaseColor(state).copy(alpha = .10f), Offset(i * dx, top), Size(dx, bottom - top))
                 }
                 listOf(0, 5, 10).forEach { value ->
                     val y = bottom - value / 10f * (bottom - top)

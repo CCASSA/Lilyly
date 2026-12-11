@@ -60,7 +60,7 @@ fun LibraryHomeScreen(
         }
         if("Rhythm" in store.homeSections) item {
             val pattern=cyclePatternFromLogs(store.cycleLogs,store.cyclePreferences)
-            val state=cycleDayState(today,pattern,store.cyclePreferences)
+            val state=displayedCycleDayState(today,pattern,store.cyclePreferences)
             HomeThread("❧","Your rhythm",state.day?.let {"Day $it · ${state.phase}"} ?: state.phase,"Open your cycle garden",onOpenCycle)
         }
         if("Sanctuary" in store.homeSections) item {

@@ -8,6 +8,31 @@ import org.json.JSONObject
 class CycleEngineTest {
     private val start = LocalDate.of(2026, 9, 1)
     private val prefs = CyclePreferences()
+    @Test fun spacingAndContextCanHidePhasesWithoutLosingDayOrPeriodEstimate() {
+        val patterns=(1..4).map {count -> cyclePattern(List(count) {start.plusDays(28L*it)},prefs)}
+        patterns.take(3).forEach {p->
+            val last=p.starts.last()
+            val display=displayedCycleDayState(last.plusDays(13),p,prefs)
+            assertEquals(14,display.day)
+            assertEquals(noPhaseEstimate,display.phase)
+            assertFalse(display.fertile)
+            assertFalse(display.ovulation)
+            assertTrue(displayedCycleDayState(last.plusDays(28),p,prefs).predictedPeriod)
+        }
+        val regular=patterns.last()
+        val peak=regular.starts.last().plusDays(13)
+        assertEquals("Estimated ovulatory phase",displayedCycleDayState(peak,regular,prefs).phase)
+        assertTrue(displayedCycleDayState(peak,regular,prefs).ovulation)
+        listOf("Hormonal","Other").forEach { choice ->
+            val hidden=displayedCycleDayState(peak,regular,prefs.copy(contraception=choice))
+            assertEquals(noPhaseEstimate,hidden.phase)
+            assertFalse(hidden.ovulation)
+        }
+        val variable=cyclePattern(listOf(start,start.plusDays(24),start.plusDays(58),start.plusDays(84)),prefs)
+        assertEquals(PhaseDisplayConfidence.VARIABLE_INTERVALS,phaseDisplayConfidence(variable,prefs))
+        assertFalse(displayedCycleDayState(start.plusDays(97),variable,prefs).fertile)
+        assertNull(displayedCycleDayState(peak,regular,prefs.copy(mode="Pregnancy")).day)
+    }
     @Test fun dueDateIsExplicitAndVisibleOnlyInPregnancyMode() {
         val date = start.plusDays(100)
         val pregnancy = prefs.copy(mode = "Pregnancy", pregnancyDueDate = date.toString())

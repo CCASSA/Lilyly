@@ -57,6 +57,33 @@ private fun cyclePatternWithMarks(marks: Map<LocalDate, PeriodStartMark>, prefer
 
 data class CycleDayState(val day: Int?, val phase: String, val predictedPeriod: Boolean = false, val fertile: Boolean = false, val ovulation: Boolean = false)
 
+internal const val minimumIntervalsForPhaseDisplay = 3
+internal const val noPhaseEstimate = "Phase not estimated"
+
+internal enum class PhaseDisplayConfidence {
+    PAUSED, NO_LOGS, CONTRACEPTION_CONTEXT, VARIABLE_INTERVALS, SPARSE_HISTORY, ESTIMATE
+}
+
+internal fun phaseDisplayConfidence(pattern: CyclePattern, preferences: CyclePreferences): PhaseDisplayConfidence = when {
+    preferences.mode == "Pregnancy" -> PhaseDisplayConfidence.PAUSED
+    pattern.starts.isEmpty() -> PhaseDisplayConfidence.NO_LOGS
+    preferences.contraception in setOf("Hormonal","Other") -> PhaseDisplayConfidence.CONTRACEPTION_CONTEXT
+    pattern.irregular -> PhaseDisplayConfidence.VARIABLE_INTERVALS
+    pattern.samples < minimumIntervalsForPhaseDisplay -> PhaseDisplayConfidence.SPARSE_HISTORY
+    else -> PhaseDisplayConfidence.ESTIMATE
+}
+
+/** Apply the display guard uniformly; never pretend that a calendar phase is an observation. */
+internal fun displayedCycleDayState(date: LocalDate, pattern: CyclePattern, preferences: CyclePreferences): CycleDayState {
+    val state = cycleDayState(date,pattern,preferences)
+    if (state.day == null) return state
+    val estimatedPhase = state.phase.endsWith(" phase")
+    if (phaseDisplayConfidence(pattern,preferences) != PhaseDisplayConfidence.ESTIMATE) {
+        return state.copy(phase=if(estimatedPhase) noPhaseEstimate else state.phase,fertile=false,ovulation=false)
+    }
+    return if (estimatedPhase) state.copy(phase="Estimated "+state.phase.lowercase(java.util.Locale.ROOT)) else state
+}
+
 fun cycleDayState(date: LocalDate, pattern: CyclePattern, preferences: CyclePreferences): CycleDayState {
     if (preferences.mode == "Pregnancy") return CycleDayState(null, "Pregnancy mode")
     val start = pattern.starts.lastOrNull { !it.isAfter(date) } ?: return CycleDayState(null, "Awaiting a period log")

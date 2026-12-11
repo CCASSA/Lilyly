@@ -224,7 +224,7 @@ internal fun CycleSettingsSheet(store: AppStore, onClose: () -> Unit) {
             item {
                 Text("Mode")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Cycle", "Trying to conceive", "Pregnancy").forEach { FilterChip(mode == it, { mode = it }, label = { Text(it) }) } }
-                Text("Pregnancy pauses predictions. Trying to conceive uses the same uncertain fertility estimates; it does not confirm ovulation.", style = MaterialTheme.typography.bodySmall)
+                Text("Pregnancy pauses predictions. Trying to conceive adds quick access to temperatures and tests. Calendar estimates cannot confirm ovulation and should not be used as contraception.", style = MaterialTheme.typography.bodySmall)
             }
             if (mode == "Pregnancy") item {
                 Text("Pregnancy due date", style = MaterialTheme.typography.titleMedium)
