@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +76,7 @@ class FertilityRecordsJourneyTest {
             list.performScrollToNode(hasText("Open log for $prior"))
             rule.onNodeWithText("Open log for $prior").performClick()
             rule.onNodeWithText("Daily cycle log").assertIsDisplayed()
+            rule.onNodeWithContentDescription("Pregnancy test: Negative").assertIsDisplayed().assertIsSelected()
             rule.runOnUiThread {
                 val reloaded=AppStore(rule.activity)
                 assertEquals("Trying to conceive",reloaded.cyclePreferences.mode)
@@ -82,6 +84,44 @@ class FertilityRecordsJourneyTest {
             }
         } finally {
             rule.runOnUiThread {if(previous.isNotEmpty())SecurePreferences(rule.activity).writeBatch(previous)}
+        }
+    }
+
+    @Test fun todayShortcutCanSaveTemperatureWithoutAHomeTest() {
+        val today = LocalDate.now().toString()
+        var previous = emptyMap<String,String>()
+        try {
+            rule.runOnUiThread {
+                val secure = SecurePreferences(rule.activity)
+                previous = mapOf("settings" to secure.get("settings","{}"),"cycle" to secure.get("cycle","[]"))
+                secure.writeBatch(mapOf("cycle" to "[]"))
+                val store = AppStore(rule.activity)
+                store.updateCyclePreferences(CyclePreferences(mode="Trying to conceive"))
+                rule.activity.setContent { MaterialTheme { CycleScreen(store) } }
+            }
+            rule.onNodeWithText("Temperatures & tests").performClick()
+            val history = rule.onNodeWithTag("fertility-records")
+            history.performScrollToNode(hasText("Temperatures"))
+            rule.onNodeWithText("Temperatures").performClick()
+            history.performScrollToNode(hasText("Log today"))
+            rule.onNodeWithText("Log today").performClick()
+            rule.onNodeWithText("Waking temperature (°C)").assertIsDisplayed().performTextInput("36.52")
+            rule.runOnUiThread {
+                assertNull(AppStore(rule.activity).cycleLogs.firstOrNull { it.date == today })
+                val window = rule.activity.window
+                androidx.core.view.ViewCompat.getWindowInsetsController(window.decorView)
+                    ?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            rule.onNodeWithText("Save this day").performClick()
+            rule.runOnIdle {
+                val log = AppStore(rule.activity).cycleLogs.single()
+                assertEquals(today,log.date)
+                assertEquals("36.52",log.wakingTemperature)
+                assertEquals(HomeTestResult.NOT_RECORDED,log.pregnancyTest)
+                assertEquals(HomeTestResult.NOT_RECORDED,log.ovulationTest)
+            }
+        } finally {
+            rule.runOnUiThread { if(previous.isNotEmpty()) SecurePreferences(rule.activity).writeBatch(previous) }
         }
     }
 }

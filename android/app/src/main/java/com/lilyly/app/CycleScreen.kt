@@ -67,6 +67,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var fertilityRecords by rememberSaveable {mutableStateOf(false)}
+    var fertilityFocus by rememberSaveable {mutableStateOf<FertilityRecordFilter?>(null)}
     var openPregnancySymptoms by rememberSaveable {mutableStateOf(false)}
     var pregnancyNotebook by rememberSaveable {mutableStateOf(false)}
     var history by rememberSaveable { mutableStateOf(false) }
@@ -171,15 +172,15 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
         if(prefs.mode=="Trying to conceive" || store.cycleLogs.any {it.wakingTemperature.isNotBlank()}) item {TemperatureChart(store.cycleLogs,today)}
         item { Spacer(Modifier.height(20.dp)) }
     }
-    if(fertilityRecords) FertilityRecordsSheet(store.cycleLogs,today,month,onEdit={date ->
-        selectedText=date.toString();monthText=YearMonth.from(date).toString();fertilityRecords=false;editing=true
+    if(fertilityRecords) FertilityRecordsSheet(store.cycleLogs,today,month,onEdit={date,filter ->
+        selectedText=date.toString();monthText=YearMonth.from(date).toString();fertilityRecords=false;fertilityFocus=filter;editing=true
     },onClose={fertilityRecords=false})
     if(pregnancyNotebook) PregnancyNotebook(store,today,onSymptoms={date ->
         selectedText=date.toString();monthText=YearMonth.from(date).toString()
         pregnancyNotebook=false;openPregnancySymptoms=true;editing=true
     },onClose={pregnancyNotebook=false})
-    if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false;openPregnancySymptoms=false },
-        openMethodChanges=editMethod,openSymptoms=openPregnancySymptoms)
+    if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false;openPregnancySymptoms=false;fertilityFocus=null },
+        openMethodChanges=editMethod,openSymptoms=openPregnancySymptoms,fertilityFocus=fertilityFocus)
     if(methodTimeline) ContraceptionTimelineSheet(store.cycleLogs,today,onEdit={day ->
         selectedText=day.toString();monthText=YearMonth.from(day).toString();methodTimeline=false;editMethod=true;editing=true
     },onClose={methodTimeline=false})

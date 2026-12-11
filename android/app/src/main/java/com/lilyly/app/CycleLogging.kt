@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -27,7 +28,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false, openSymptoms: Boolean = false) {
+internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit, openMethodChanges: Boolean = false, openSymptoms: Boolean = false, fertilityFocus: FertilityRecordFilter? = null) {
     val language=observationLanguage()
     val existing = store.cycleLogs.firstOrNull { it.date == date.toString() }
     // JSON-backed saveable draft survives Activity recreation without writing until Save.
@@ -39,7 +40,9 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     fun saveDay() {store.upsertCycle(log.copy(wakingTemperature=temperature.trim().replace(',','.')));onClose()}
     var browseSymptoms by rememberSaveable(date.toString()) { mutableStateOf(openSymptoms) }
     var details by rememberSaveable { mutableStateOf(false) }
-    var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    val testsFirst = fertilityFocus != null && fertilityFocus != FertilityRecordFilter.TEMPERATURE
+    val temperatureFirst = fertilityFocus != null && fertilityFocus != FertilityRecordFilter.TESTS
+    var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(testsFirst) }
     var startExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(openMethodChanges) }
     var custom by rememberSaveable { mutableStateOf("") }
@@ -59,6 +62,12 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp).testTag("daily-cycle-log"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (future) item { Text("This day is still ahead. Come back to record what actually happened.") }
                 else {
+                    if (temperatureFirst) item("focused-temperature") {
+                        WakingTemperatureField(temperature, { temperature = it }, validTemperature)
+                    }
+                    if (testsFirst) item("focused-tests") {
+                        HomeTestsEditor(log, testsExpanded, { testsExpanded = !testsExpanded }, ::update)
+                    }
                     if (openMethodChanges) item {
                         MethodChangePicker(log.methodChanges) { update(log.copy(methodChanges=it)) }
                     }
@@ -126,24 +135,12 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                     if (contraceptionExpanded && !openMethodChanges) item {
                         MethodChangePicker(log.methodChanges) { update(log.copy(methodChanges=it)) }
                     }
-                    item {
-                        TextButton(onClick = { testsExpanded = !testsExpanded }) {
-                            val count = log.recordedHomeTests().size
-                            Text(if (count == 0) "Home test results" else "Home test results · $count recorded")
-                        }
-                        if (testsExpanded) {
-                            Text("Optional results as you read them. These do not change Cycle mode or estimates.", style = MaterialTheme.typography.bodySmall)
-                            HomeTestChoices("Pregnancy test", log.pregnancyTest) { update(log.copy(pregnancyTest = it)) }
-                            HomeTestChoices("Ovulation test", log.ovulationTest) { update(log.copy(ovulationTest = it)) }
-                        }
-                    }
+                    if (!testsFirst) item { HomeTestsEditor(log, testsExpanded, { testsExpanded = !testsExpanded }, ::update) }
                     item {
                         TextButton(onClick = { details = !details }) { Text(if (details) "Close detailed observations" else "Optional ratings, temperature & detailed notes") }
                     }
-                    if (details || store.cyclePreferences.mode=="Trying to conceive") item {
-                        OutlinedTextField(temperature,{temperature=it.take(10)},label={Text("Waking temperature (°C)")},singleLine=true,
-                            isError=!validTemperature, supportingText={Text(if(validTemperature) "Optional. Enter your measured reading; leave blank if unknown." else "Use a Celsius reading from 25 to 50 with up to two decimal places.")},
-                            modifier=Modifier.fillMaxWidth())
+                    if (!temperatureFirst && (details || store.cyclePreferences.mode=="Trying to conceive")) item {
+                        WakingTemperatureField(temperature, { temperature = it }, validTemperature)
                     }
                     if (details) {
                         item {
@@ -194,6 +191,29 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
             runCatching {LocalDate.parse(row.date)}.getOrNull()?.let {it to row.selections}
         },date.minusDays(1)),catalog="cycle")
     if (confirmClose) AlertDialog(onDismissRequest = { confirmClose = false }, title = { Text("Keep this moment?") }, text = { Text("Your changes have not been saved yet.") }, confirmButton = { TextButton(enabled=validTemperature,onClick = { saveDay() }) { Text("Save & close") } }, dismissButton = { TextButton(onClick = onClose) { Text("Discard changes") } })
+}
+
+@Composable
+private fun WakingTemperatureField(value: String, onChange: (String) -> Unit, valid: Boolean) {
+    OutlinedTextField(value, {onChange(it.take(10))}, label = {Text("Waking temperature (°C)")}, singleLine = true,
+        isError = !valid, supportingText = {
+            Text(if (valid) "Optional. Enter your measured reading; leave blank if unknown." else "Use a Celsius reading from 25 to 50 with up to two decimal places.")
+        }, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun HomeTestsEditor(log: CycleLog, expanded: Boolean, toggle: () -> Unit, update: (CycleLog) -> Unit) {
+    TextButton(onClick = toggle, modifier = Modifier.semantics {
+        stateDescription = if (expanded) "Expanded" else "Collapsed"
+    }) {
+        val count = log.recordedHomeTests().size
+        Text(if (count == 0) "Home test results" else "Home test results · $count recorded")
+    }
+    if (expanded) {
+        Text("Optional results as you read them. These do not change Cycle mode or estimates.", style = MaterialTheme.typography.bodySmall)
+        HomeTestChoices("Pregnancy test", log.pregnancyTest) { update(log.copy(pregnancyTest = it)) }
+        HomeTestChoices("Ovulation test", log.ovulationTest) { update(log.copy(ovulationTest = it)) }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

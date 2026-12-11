@@ -1,1 +1,1 @@
-0.71 deliberate validation: day-specific pregnancy symptom shortcuts and large text access
+0.72 deliberate validation: open focused temperature and home test forms from records
