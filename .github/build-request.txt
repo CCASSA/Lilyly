@@ -1,1 +1,1 @@
-0.59 deliberate validation: render several visible scrapbook layouts into one private-destination PDF
+0.60 deliberate validation: wait for artwork draw before capture, keep Add observation reachable with keyboard

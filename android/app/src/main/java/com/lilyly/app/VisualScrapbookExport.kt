@@ -92,7 +92,7 @@ internal fun VisualScrapbookExport(entries: List<JournalEntry>) {
         choosing=true;selection=arrayListOf();status=""
     }) {Text("Export visual scrapbook")}
     if(preparing && chosen.isEmpty())Text("Preparing your visual PDF…",style=MaterialTheme.typography.bodySmall)
-    if(status.isNotBlank())Text(status,style=MaterialTheme.typography.bodySmall)
+    if(status.isNotBlank())Text(status,modifier=Modifier.testTag("visual-scrapbook-status"),style=MaterialTheme.typography.bodySmall)
     if(choosing)AlertDialog(onDismissRequest={choosing=false},title={Text("Choose scrapbook pages")},text={
         LazyColumn(Modifier.testTag("visual-scrapbook-selection"),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             item {
@@ -144,11 +144,12 @@ private fun RenderVisualScrapbookPage(page: JournalEntry,target: File,onReady: (
     }
     val ready=expected.all {photos[it]==true}
     val unavailable=expected.any {photos[it]==false}
-    LaunchedEffect(ready,unavailable) {
+    var artworkDrawn by remember {mutableStateOf(false)}
+    LaunchedEffect(ready,unavailable,artworkDrawn) {
         if(unavailable){onError("A photo on ${page.title.ifBlank {"this page"}} could not be opened. No PDF was saved.");return@LaunchedEffect}
-        if(!ready) {
+        if(!ready || !artworkDrawn) {
             kotlinx.coroutines.delay(15_000)
-            onError("A photo took too long to load. No PDF was saved.")
+            onError(if(!ready) "A photo took too long to load. No PDF was saved." else "The canvas could not be captured. No PDF was saved.")
             return@LaunchedEffect
         }
         try {
@@ -172,6 +173,7 @@ private fun RenderVisualScrapbookPage(page: JournalEntry,target: File,onReady: (
         ScrapbookArtwork(page,pieces,Modifier.drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
+            if(ready && !artworkDrawn) artworkDrawn=true
         },onPhotoState={id,loaded -> if(loaded==null)photos.remove(id) else photos[id]=loaded})
     }
 }

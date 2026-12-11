@@ -121,11 +121,13 @@ internal fun SymptomPicker(
                             OutlinedTextField(custom, { custom = it.take(80) }, label = { Text("Custom observation") },
                                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { submitObservation() }))
-                        }
-                        item("custom-submit") {
-                            TextButton(enabled = custom.isNotBlank(), onClick = { submitObservation() },
-                                modifier = Modifier.testTag("save-custom-observation")) { Text("Add to this log") }
+                                keyboardActions = KeyboardActions(onDone = { submitObservation() }),
+                                trailingIcon = {
+                                    IconButton(enabled=custom.isNotBlank(),onClick={submitObservation()},
+                                        modifier=Modifier.testTag("save-custom-observation")) {
+                                        Icon(Icons.Default.Add,contentDescription="Add to this log")
+                                    }
+                                })
                         }
                     }
                     item("observation-note") {

@@ -62,7 +62,13 @@ class VisualScrapbookJourneyTest {
             rule.onNodeWithTag("visual-page-garden-page").performClick()
             assertFalse(output.exists())
             rule.onNodeWithText("Prepare visual PDF").performClick()
-            rule.waitUntil(20000) {rule.onAllNodesWithText("Visual scrapbook PDF saved.").fetchSemanticsNodes().isNotEmpty()}
+            try {
+                rule.waitUntil(20000) {rule.onAllNodesWithTag("visual-scrapbook-status").fetchSemanticsNodes().isNotEmpty()}
+            } catch(error: ComposeTimeoutException) {
+                rule.onRoot().printToLog("LilylyVisualBooklet")
+                throw error
+            }
+            rule.onNodeWithText("Visual scrapbook PDF saved.").assertExists()
             assertEquals("Lilyly-visual-scrapbook.pdf",filename)
             PdfRenderer(ParcelFileDescriptor.open(output,ParcelFileDescriptor.MODE_READ_ONLY)).use {pdf ->
                 assertEquals(2,pdf.pageCount)
