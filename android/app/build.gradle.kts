@@ -13,8 +13,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 26
         targetSdk = 36
-        versionCode = 61
-        versionName = "0.61.0"
+        versionCode = 62
+        versionName = "0.62.0"
         manifestPlaceholders["appLabel"] = "Lilyly"
     }
 

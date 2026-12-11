@@ -35,10 +35,17 @@ fun InspirationScreen(store:AppStore,onBack:()->Unit) {
     var query by rememberSaveable {mutableStateOf("")}
     var collection by rememberSaveable {mutableStateOf("")}
     var favorites by rememberSaveable {mutableStateOf(false)}
+    var unfiled by rememberSaveable {mutableStateOf(false)}
     var editing by rememberSaveable {mutableStateOf<String?>(null)}
     var creating by rememberSaveable {mutableStateOf(false)}
+    var editingBoard by rememberSaveable {mutableStateOf(false)}
+    var previousBoard by rememberSaveable {mutableStateOf<String?>(null)}
+    var removingBoard by rememberSaveable {mutableStateOf(false)}
+    var boardError by rememberSaveable {mutableStateOf("")}
     BackHandler(onBack=onBack)
     val cards=store.journalEntries.filter {it.section=="Inspiration"}
+    val boards=store.notebookNames("Inspiration")
+    val selected=collection.takeIf {it in boards}.orEmpty()
     Scaffold(topBar={TopAppBar(title={Text("Gathered inspiration")},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}})},floatingActionButton={ExtendedFloatingActionButton(onClick={creating=true;editing=null}) {Text("Add inspiration")}}) {padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=20.dp)) {
             Text("A cabinet of little wonders",style=MaterialTheme.typography.headlineMedium)
@@ -46,17 +53,59 @@ fun InspirationScreen(store:AppStore,onBack:()->Unit) {
             OutlinedTextField(query,{query=it},label={Text("Find inspiration")},modifier=Modifier.fillMaxWidth())
             LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 item {FilterChip(favorites,{favorites=!favorites},label={Text("Favorites")})}
-                item {FilterChip(collection.isEmpty(),{collection=""},label={Text("All collections")})}
-                items(cards.map {it.notebook}.filter {it.isNotBlank()}.distinct().sorted()) {name->FilterChip(collection==name,{collection=name},label={Text(name)})}
+                item {FilterChip(selected.isEmpty() && !unfiled,{collection="";unfiled=false},label={Text("All collections")})}
+                item {FilterChip(unfiled,{collection="";unfiled=true},label={Text("Unfiled")})}
+                items(boards,key={it}) {name->FilterChip(selected==name && !unfiled,{collection=name;unfiled=false},label={Text(name,maxLines=1)},modifier=Modifier.widthIn(max=230.dp))}
             }
-            val visible=cards.filter {matchesInspiration(it,query,collection,favorites)}
-            if(visible.isEmpty()) Text(if(cards.isEmpty()) "Your cabinet is waiting. Add an image from your device or keep a source link." else "No cards match these filters.",Modifier.padding(vertical=24.dp))
+            Row {
+                TextButton(onClick={previousBoard=null;boardError="";editingBoard=true}) {Text("New board")}
+                if (selected.isNotBlank()) TextButton(onClick={previousBoard=selected;boardError="";editingBoard=true}) {Text("Manage board")}
+            }
+            val visible=cards.filter {matchesInspiration(it,query,selected,favorites) && (!unfiled || it.notebook.isBlank())}
+            if(visible.isEmpty()) Text(when {
+                selected.isNotBlank() && cards.none {it.notebook==selected} -> "This board is empty. Add inspiration to start it."
+                cards.isEmpty() -> "Your cabinet is waiting. Add an image from your device or keep a source link."
+                else -> "No cards match these filters."
+            },Modifier.padding(vertical=14.dp))
             LazyVerticalGrid(GridCells.Fixed(2),Modifier.weight(1f).testTag("inspiration-grid"),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp),contentPadding=PaddingValues(bottom=110.dp)) {
                 items(visible,key={it.id}) {card->InspirationTile(card){editing=card.id;creating=false}}
             }
         }
     }
-    if(creating || editing!=null) InspirationEditor(store,store.journalEntries.firstOrNull {it.id==editing},onClose={creating=false;editing=null})
+    if(creating || editing!=null) InspirationEditor(store,store.journalEntries.firstOrNull {it.id==editing},selected,onClose={creating=false;editing=null})
+    if (editingBoard) {
+        var name by rememberSaveable(previousBoard) { mutableStateOf(previousBoard.orEmpty()) }
+        AlertDialog(
+            onDismissRequest={editingBoard=false},
+            title={Text(if(previousBoard==null) "New inspiration board" else "Manage inspiration board")},
+            text={Column {
+                OutlinedTextField(name,{name=it;boardError=""},label={Text("Board name")},singleLine=true, isError=boardError.isNotBlank(),modifier=Modifier.fillMaxWidth())
+                if(boardError.isNotBlank()) Text(boardError,color=MaterialTheme.colorScheme.error)
+                previousBoard?.let {
+                    Text("${cards.count { card -> card.notebook==it }} saved cards",style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(top=8.dp))
+                    TextButton(onClick={editingBoard=false;removingBoard=true}) {Text("Remove board")}
+                }
+            }},
+            confirmButton={TextButton(onClick={
+                boardError=runCatching {store.updateInspirationBoard(previousBoard,name)}
+                    .getOrElse {"The board could not be saved."}.orEmpty()
+                if(boardError.isBlank()){collection=name.trim();unfiled=false;editingBoard=false}
+            }) {Text("Save board")}},
+            dismissButton={TextButton(onClick={editingBoard=false}) {Text("Cancel")}}
+        )
+    }
+    if (removingBoard) AlertDialog(
+        onDismissRequest={removingBoard=false},
+        title={Text("Remove this board?")},
+        text={Text(boardError.ifBlank {"Its cards move to Unfiled. Copies saved on scrapbook pages stay where they are."})},
+        confirmButton={TextButton(onClick={
+            val prior=previousBoard
+            boardError=if(prior==null) "Select a board first." else runCatching {store.updateInspirationBoard(prior,null)}
+                .getOrElse {"The board could not be removed."}.orEmpty()
+            if(boardError.isBlank()){collection="";unfiled=true;removingBoard=false}
+        }) {Text("Remove board only")}},
+        dismissButton={TextButton(onClick={removingBoard=false}) {Text("Cancel")}}
+    )
 }
 
 @Composable
@@ -95,17 +144,18 @@ fun InspirationPicker(store:AppStore,onChoose:(JournalEntry)->Unit,onClose:()->U
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InspirationEditor(store:AppStore,original:JournalEntry?,onClose:()->Unit) {
+private fun InspirationEditor(store:AppStore,original:JournalEntry?,defaultBoard:String,onClose:()->Unit) {
     val context=LocalContext.current
     val files=remember {InspirationFiles(context)}
     val scope=rememberCoroutineScope()
-    var json by rememberSaveable(original?.id) {mutableStateOf((original ?: JournalEntry(section="Inspiration",title="")).toJson().toString())}
+    var json by rememberSaveable(original?.id) {mutableStateOf((original ?: JournalEntry(section="Inspiration",title="",notebook=defaultBoard)).toJson().toString())}
     val card=JournalEntry.fromJson(JSONObject(json))
     val initial=rememberSaveable(original?.id) {json}
     var busy by remember {mutableStateOf(false)}
     var message by remember {mutableStateOf("")}
     var discard by remember {mutableStateOf(false)}
     var deleting by remember {mutableStateOf(false)}
+    var choosingBoard by rememberSaveable {mutableStateOf(false)}
     fun change(value:JournalEntry){json=value.toJson().toString()}
     fun cancel(){files.removeIfUnused(card.imageUri,store);onClose()}
     val close={if(!busy){if(json!=initial)discard=true else cancel()}}
@@ -134,6 +184,7 @@ private fun InspirationEditor(store:AppStore,original:JournalEntry?,onClose:()->
             OutlinedTextField(card.sourceUrl,{change(card.copy(sourceUrl=it))},label={Text("Source link (HTTPS, optional)")},enabled=!busy,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(card.sourceCredit,{change(card.copy(sourceCredit=it))},label={Text("Creator or source credit")},enabled=!busy,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(card.notebook,{change(card.copy(notebook=it))},label={Text("Collection")},enabled=!busy,modifier=Modifier.fillMaxWidth())
+            TextButton(onClick={choosingBoard=true},enabled=!busy) {Text("Choose board")}
             OutlinedTextField(card.tags,{change(card.copy(tags=it))},label={Text("Tags")},enabled=!busy,modifier=Modifier.fillMaxWidth())
             FilterChip(card.favorite,{change(card.copy(favorite=!card.favorite))},enabled=!busy,label={Text("Favorite inspiration")})
             inspirationUrl(card.sourceUrl)?.let {url->TextButton(onClick={try{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}catch(e:Exception){message="No app can open this source."}},enabled=!busy){Text("Open source")}}
@@ -150,6 +201,17 @@ private fun InspirationEditor(store:AppStore,original:JournalEntry?,onClose:()->
             if(original!=null) TextButton(onClick={deleting=true},enabled=!busy){Text("Remove inspiration")}
         }
     }
+    if(choosingBoard) AlertDialog(
+        onDismissRequest={choosingBoard=false},
+        title={Text("File this card")},
+        text={Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) {
+            TextButton(onClick={change(card.copy(notebook=""));choosingBoard=false}) {Text("Unfiled")}
+            store.notebookNames("Inspiration").forEach { name ->
+                TextButton(onClick={change(card.copy(notebook=name));choosingBoard=false}) {Text(name)}
+            }
+        }},
+        confirmButton={TextButton(onClick={choosingBoard=false}) {Text("Cancel")}}
+    )
     if(discard) AlertDialog(onDismissRequest={discard=false},title={Text("Discard unsaved inspiration?")},confirmButton={TextButton(onClick={cancel()}){Text("Discard")}},dismissButton={TextButton(onClick={discard=false}){Text("Keep editing")}})
     if(deleting) AlertDialog(onDismissRequest={deleting=false},title={Text("Remove this inspiration card?")},text={Text("Copies already saved on scrapbook pages will remain.")},confirmButton={TextButton(onClick={store.deleteJournal(card.id);files.removeIfUnused(card.imageUri,store);original?.let {files.removeIfUnused(it.imageUri,store)};onClose()}){Text("Remove card")}},dismissButton={TextButton(onClick={deleting=false}){Text("Keep it")}})
 }

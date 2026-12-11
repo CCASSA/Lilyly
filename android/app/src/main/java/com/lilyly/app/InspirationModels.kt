@@ -1,6 +1,21 @@
 package com.lilyly.app
 
 import java.net.URI
+import java.time.LocalDateTime
+
+internal fun inspirationBoardName(input: String, names: List<String>, previous: String? = null): String? =
+    input.trim().takeIf { candidate ->
+        candidate.isNotEmpty() && candidate.length <= 60 && candidate.none { it.isISOControl() } &&
+            (candidate == previous || names.none { it != previous && it.equals(candidate, ignoreCase = true) })
+    }
+
+internal fun changeInspirationBoard(entries: List<JournalEntry>, previous: String, next: String): List<JournalEntry> {
+    val now = LocalDateTime.now().toString()
+    return entries.map { entry ->
+        if (entry.section == "Inspiration" && entry.notebook == previous) entry.copy(notebook = next, updatedAt = now)
+        else entry
+    }
+}
 
 fun inspirationUrl(raw:String):String? = runCatching {
     val u=URI(raw.trim())

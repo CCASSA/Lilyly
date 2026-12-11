@@ -198,6 +198,31 @@ class AppStore(context: Context) {
         notebookCovers=notebookCovers + (notebookKey(section,name.trim()) to cover);saveSettings()
     }
     fun notebookNames(section:String):List<String> = (notebookCovers.keys.filter {it.startsWith("$section::")}.map {it.removePrefix("$section::")} + journalEntries.filter {it.section==section}.map {it.notebook}.filter {it.isNotBlank()}).distinct().sorted()
+    fun updateInspirationBoard(previous: String?, next: String?): String? {
+        val section = "Inspiration"
+        if (previous != null && previous !in notebookNames(section)) return "This board no longer exists."
+        val name = next?.let {
+            inspirationBoardName(it, notebookNames(section), previous)
+                ?: return "Use a unique board name with 1–60 characters."
+        }
+        if (previous == null && name == null) return "Choose a board name."
+        val latest = JSONArray(secure.get("journal", "[]"))
+        val entries = (0 until latest.length()).map { JournalEntry.fromJson(latest.getJSONObject(it)) }
+        val updated = if (previous != null && previous != name) changeInspirationBoard(entries, previous, name.orEmpty()) else entries
+        val previousKey = previous?.let { notebookKey(section, it) }
+        var covers = if (previousKey != null) notebookCovers - previousKey else notebookCovers
+        if (name != null) covers = covers + (notebookKey(section, name) to (previousKey?.let { notebookCovers[it] } ?: "Botanical"))
+        val settings = JSONObject(secure.get("settings", "{}")).put("notebookCovers", JSONObject(covers))
+        val values = mutableMapOf("settings" to settings.toString())
+        if (updated != entries) values["journal"] = JSONArray(updated.map { it.toJson() }).toString()
+        secure.writeBatch(values)
+        notebookCovers = covers
+        if (updated != journalEntries.toList()) {
+            journalEntries.clear()
+            journalEntries.addAll(updated)
+        }
+        return null
+    }
     fun keepPageTemplate(entry:JournalEntry):JournalEntry {
         val template=freshPage(entry,"Templates","");upsertJournal(template);return template
     }

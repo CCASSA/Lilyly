@@ -1,8 +1,10 @@
-# Gathered Inspiration — 0.16
+# Gathered Inspiration
 
 ## Use it
 
 Open **More → Inspiration → Add inspiration**. Choose an image from Android's document picker, keep a source link, write a thought, or combine them. Add a title, creator/source credit, collection, tags and a favorite mark. Search matches those saved fields; collection and favorite filters work independently.
+
+Choose **New board** to keep a named collection even before it has cards. Existing collections are already available as boards. Pick a board to see its cards; new cards start in that board. **Choose board** in the card editor moves an individual card when saved. **Manage board** can rename a board and its cards, or remove just the board. Removed boards leave their cards under **Unfiled**, and previously saved scrapbook pages are unchanged. Board names and membership are local and travel in encrypted backups; a merge is not a deletion sync and can bring back older collections from an older backup.
 
 In a journal or grimoire page's **Scrapbook** mode, choose **+ Inspiration** and tap a saved card. Image cards become movable, resizable, rotatable photo elements. Cards without images become text elements. Each element keeps its source URL and creator credit. Select the element to see the credit and **Open source**. Save the page to persist the inserted element. Removing or editing the original inspiration card does not change an element already saved to another page.
 
@@ -20,4 +22,4 @@ Normal card deletion removes its record. The import helper removes an unreferenc
 
 ## Remaining depth
 
-Android share-sheet intake, richer boards/collages, caption placement options, dedicated media management, asset collections and any supported future platform integration remain planned. This milestone makes local image/source collection and reuse functional without inventing a third-party integration.
+Android share-sheet intake is implemented separately. Freely arranged board collages, caption placement options and dedicated media management remain planned. No third-party account connection is required.
