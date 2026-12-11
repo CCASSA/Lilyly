@@ -1,1 +1,1 @@
-0.34 deliberate validation: dated contraception, local persistence, and conservative phase comparisons
+0.34 retry: seed 0.32 with legacy JSON before checking additive dated contraception storage

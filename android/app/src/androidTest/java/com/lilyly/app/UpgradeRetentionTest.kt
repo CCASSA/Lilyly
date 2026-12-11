@@ -6,15 +6,17 @@ import android.net.Uri
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.json.JSONObject
 
-/** CI runs seed against 0.32, installs 0.33 with adb install -r, then runs verify.
- * No real personal data is used. The old APK supplies AppStore and the old keystore. */
+/** CI seeds against 0.32, installs the current APK in place, and verifies retention.
+ * Seed through the stable JSON decoders so new constructor parameters in the current APK
+ * cannot change the method signatures used by the old app's fixture. */
 class UpgradeRetentionTest {
     @Test fun seed() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val store = AppStore(context)
-        store.upsertCycle(CycleLog(id = "upgrade-cycle", date = "2026-10-15", period = true, flow = "Heavy", notes = "Before upgrade", selections = setOf("Sciatic pain", "My custom symptom")))
-        store.addMentalCheckIn(MentalCheckIn(id = "upgrade-mind", notes = "Original mental note", feelings = setOf("Calm", "My custom feeling"), detailedRatings = false))
+        store.upsertCycle(CycleLog.fromJson(JSONObject("""{"id":"upgrade-cycle","date":"2026-10-15","period":true,"flow":"Heavy","notes":"Before upgrade","selections":["Sciatic pain","My custom symptom"]}""")))
+        store.addMentalCheckIn(MentalCheckIn.fromJson(JSONObject("""{"id":"upgrade-mind","notes":"Original mental note","feelings":["Calm","My custom feeling"],"detailedRatings":false}""")))
         store.updateMentalProfile("""{"diagnosed":"Existing diagnosis","exploring":"My question","notes":"Keep separate"}""")
         BackupFiles(context).export(store.backupSnapshot(), Uri.fromFile(File(context.filesDir, "upgrade-backup.lilyly")), "Synthetic-test-password".toCharArray())
     }
@@ -34,6 +36,7 @@ class UpgradeRetentionTest {
         assertEquals("Before upgrade", log.notes)
         assertEquals("Heavy", log.flow)
         assertTrue(log.period)
+        assertEquals(CycleContraception.NOT_RECORDED, log.contraceptionOnDate)
         assertEquals(setOf("Sciatic pain", "My custom symptom"), log.selections)
         val mind = store.mentalCheckIns.single { it.id == "upgrade-mind" }
         assertEquals("Original mental note", mind.notes)

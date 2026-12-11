@@ -130,16 +130,16 @@ jobs:
             adb install -r /tmp/lilyly-032/android/app/build/outputs/apk/debug/app-debug.apk
             adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#seed com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-seed.txt
-            grep -q 'OK (1 test)' upgrade-seed.txt
+            grep -q 'OK (1 test)' upgrade-seed.txt || { cat upgrade-seed.txt; exit 1; }
             adb exec-out run-as com.lilyly.app cat files/upgrade-backup.lilyly > upgrade-backup.lilyly
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#verify com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-verify.txt
-            grep -q 'OK (1 test)' upgrade-verify.txt
+            grep -q 'OK (1 test)' upgrade-verify.txt || { cat upgrade-verify.txt; exit 1; }
             adb shell pm clear com.lilyly.app
             adb shell run-as com.lilyly.app mkdir -p files
             adb shell run-as com.lilyly.app sh -c '"cat > files/upgrade-backup.lilyly"' < upgrade-backup.lilyly
             adb shell am instrument -w -e class com.lilyly.app.UpgradeRetentionTest#restoreBackup com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > upgrade-restore.txt
-            grep -q 'OK (1 test)' upgrade-restore.txt
+            grep -q 'OK (1 test)' upgrade-restore.txt || { cat upgrade-restore.txt; exit 1; }
             adb shell am instrument -w -e notClass com.lilyly.app.UpgradeRetentionTest com.lilyly.app.test/androidx.test.runner.AndroidJUnitRunner > instrument-results.txt
             adb logcat -b crash -d > emulator-crash.txt
             cat instrument-results.txt
