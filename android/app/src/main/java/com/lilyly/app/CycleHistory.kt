@@ -16,7 +16,7 @@ internal data class CycleChapter(
 internal fun cycleChapters(records:List<CycleLog>,today:LocalDate):List<CycleChapter> {
     val logs=records.mapNotNull { row -> runCatching {LocalDate.parse(row.date)}.getOrNull()?.let {it to row} }
         .filter {it.first<=today}.distinctBy {it.first}.sortedBy {it.first}
-    val starts=cyclePattern(logs.filter {it.second.period}.map {it.first},CyclePreferences()).starts
+    val starts=cyclePatternFromLogs(logs.map {it.second},CyclePreferences(),today).starts
     var cursor=0
     return starts.mapIndexed {index,start ->
         val next=starts.getOrNull(index+1)

@@ -37,6 +37,7 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
     var browseSymptoms by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(false) }
     var testsExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var startExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var contraceptionExpanded by rememberSaveable(date.toString()) { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
     var confirmClose by remember { mutableStateOf(false) }
@@ -60,7 +61,24 @@ internal fun DailyLogSheet(store: AppStore, date: LocalDate, onClose: () -> Unit
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("None", "Spotting", "Light", "Medium", "Heavy", "Very heavy").forEach { value ->
                                 val selected = if (value == "Spotting") log.spotting else !log.spotting && log.flow == value
-                                FilterChip(selected, { update(log.copy(flow = if (value == "Spotting") "None" else value, spotting = value == "Spotting", period = value !in listOf("None", "Spotting"))) }, label = { Text(value) }, leadingIcon = { Icon(Icons.Default.WaterDrop, null, Modifier.size(16.dp)) })
+                                FilterChip(selected, {
+                                    val period = value !in listOf("None", "Spotting")
+                                    update(log.copy(flow = if (value == "Spotting") "None" else value, spotting = value == "Spotting", period = period,
+                                        periodStartMark = if (period) log.periodStartMark else PeriodStartMark.AUTOMATIC))
+                                }, label = { Text(value) }, leadingIcon = { Icon(Icons.Default.WaterDrop, null, Modifier.size(16.dp)) })
+                            }
+                        }
+                    }
+                    if (log.period) item {
+                        TextButton(onClick = { startExpanded = !startExpanded }) {
+                            Text("Period start · ${log.periodStartMark.label}")
+                        }
+                        if (startExpanded) {
+                            Text("Correct a cycle start without changing your bleeding notes.", style = MaterialTheme.typography.bodySmall)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PeriodStartMark.entries.forEach { mark ->
+                                    FilterChip(log.periodStartMark == mark, { update(log.copy(periodStartMark = mark)) }, label = { Text(mark.label) })
+                                }
                             }
                         }
                     }

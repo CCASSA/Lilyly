@@ -18,7 +18,7 @@ fun phaseInsights(sleeps:List<SleepRecord>,mind:List<MentalCheckIn>,logs:List<Cy
     val first=today.minusDays(days.coerceIn(1,365).toLong()-1)
     fun date(raw:String)=runCatching {LocalDate.parse(raw)}.getOrNull()
     fun included(raw:String)=date(raw)?.let {it>=first && it<=today}==true
-    val starts=cyclePattern(logs.filter {it.period}.mapNotNull {date(it.date)}.filter {it<=today},prefs).starts
+    val starts=cyclePatternFromLogs(logs,prefs,today).starts
     val blockedDates = logs.filter { it.contraceptionOnDate.excludesPhaseComparison }.mapNotNull { date(it.date) }
     val recordedIntervals = starts.zipWithNext().filter { (a,b) -> b > first && a <= today }
     val intervals = recordedIntervals.filterNot { (a,b) -> blockedDates.any { it >= a && it < b } }

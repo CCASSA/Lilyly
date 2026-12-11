@@ -22,12 +22,19 @@ class CycleHistoryJourneyTest {
         rule.onNodeWithText("Latest recorded cycle").performClick()
         rule.onNodeWithText("Edit "+day.format(DateTimeFormatter.ofPattern("d MMM yyyy"))).performClick()
         rule.onNodeWithText(day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy"))).assertIsDisplayed()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasContentDescription("Calm"))
         rule.onNodeWithContentDescription("Calm").performClick()
+        val grouping = "Period start · Use estimate"
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText(grouping))
+        rule.onNodeWithText(grouping).performClick()
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Period started"))
+        rule.onNodeWithText("Period started").performClick()
         rule.onNodeWithText("Save this day").performClick()
         rule.waitForIdle()
         rule.runOnIdle {
             val saved=AppStore(rule.activity).cycleLogs.single {it.date==day.toString()}
             assertTrue(saved.notes=="Keep my original note" && "Calm" in saved.selections)
+            assertTrue(saved.period && saved.periodStartMark == PeriodStartMark.START)
         }
     }
 }

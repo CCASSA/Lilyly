@@ -23,7 +23,7 @@ internal fun CycleHistorySheet(records:List<CycleLog>,today:LocalDate,onEdit:(Lo
         LazyColumn(contentPadding=PaddingValues(start=22.dp,end=22.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             item {
                 Text("Your cycle history",style=MaterialTheme.typography.headlineMedium)
-                Text("From the first logged period day to the day before the next recorded start. Unlogged days stay unknown.",style=MaterialTheme.typography.bodyMedium)
+                Text("History follows your marked period starts when provided. Otherwise Lilyly groups your period days. Unlogged days stay unknown.",style=MaterialTheme.typography.bodyMedium)
             }
             if(chapters.isEmpty()) item {
                 Text("Your first chapter begins with a period log.",style=MaterialTheme.typography.titleMedium)
@@ -44,7 +44,14 @@ internal fun CycleHistorySheet(records:List<CycleLog>,today:LocalDate,onEdit:(Lo
                     TextButton(onClick={onEdit(date)}) {
                         Column(Modifier.fillMaxWidth()) {
                             Text("Edit "+date.format(fmt))
-                            val marks=listOfNotNull(if(log.period)"Period" else if(log.spotting)"Spotting" else null)+log.selections.sorted()
+                            val bleeding = when {
+                                log.period && log.periodStartMark == PeriodStartMark.START -> "Period started"
+                                log.period && log.periodStartMark == PeriodStartMark.CONTINUATION -> "Period · not the start"
+                                log.period -> "Period"
+                                log.spotting -> "Spotting"
+                                else -> null
+                            }
+                            val marks=listOfNotNull(bleeding)+log.selections.sorted()
                             if(marks.isNotEmpty()) Text(marks.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
                         }
                     }

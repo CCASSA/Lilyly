@@ -1,1 +1,1 @@
-0.35 deliberate validation: explicit pregnancy and ovulation test observations without prediction changes
+0.36 deliberate validation: explicit period starts and continuations in Cycle history without changing bleeding logs

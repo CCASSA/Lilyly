@@ -68,7 +68,7 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     val month = YearMonth.parse(monthText)
     val selected = LocalDate.parse(selectedText)
     val prefs = store.cyclePreferences
-    val pattern = cyclePattern(store.cycleLogs.filter { it.period }.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }, prefs)
+    val pattern = cyclePatternFromLogs(store.cycleLogs, prefs, today)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

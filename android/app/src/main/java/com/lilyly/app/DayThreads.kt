@@ -19,6 +19,7 @@ fun dayThreads(cycles:List<CycleLog>,mind:List<MentalCheckIn>,sleeps:List<SleepR
     cycles.forEach {r -> add(DayThread("cycle:${r.id}",r.date,"Cycle","Your cycle log",buildList {
         add("Flow · ${r.flow}")
         if(r.spotting)add("Spotting")
+        if(r.period && r.periodStartMark != PeriodStartMark.AUTOMATIC)add(r.periodStartMark.label)
         if(r.contraceptionOnDate != CycleContraception.NOT_RECORDED)add("Contraception recorded · ${r.contraceptionOnDate.label}")
         if(r.wakingTemperature.isNotBlank())add("Waking temperature · "+r.wakingTemperature+" °C")
         addAll(r.recordedHomeTests())

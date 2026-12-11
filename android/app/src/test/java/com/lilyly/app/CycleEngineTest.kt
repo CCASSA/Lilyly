@@ -13,6 +13,24 @@ class CycleEngineTest {
         assertEquals(listOf(start, start.plusDays(29)), pattern.starts)
         assertEquals(29, pattern.length)
     }
+    @Test fun explicitStartsOverrideGroupingWithoutDiscardingBleeding() {
+        fun log(offset: Long, mark: PeriodStartMark, bleeding: Boolean = true) =
+            CycleLog(date = start.plusDays(offset).toString(), period = bleeding, periodStartMark = mark)
+        val entries = listOf(
+            log(0, PeriodStartMark.CONTINUATION), log(1, PeriodStartMark.START),
+            log(2, PeriodStartMark.AUTOMATIC), log(8, PeriodStartMark.START),
+            log(27, PeriodStartMark.START, bleeding = false), log(36, PeriodStartMark.AUTOMATIC),
+            log(60, PeriodStartMark.START)
+        )
+        val today = start.plusDays(39)
+        val pattern = cyclePatternFromLogs(entries, prefs, today)
+        assertEquals(listOf(1L, 8L, 36L).map(start::plusDays), pattern.starts)
+        assertEquals(2, cycleDayState(start.plusDays(9), pattern, prefs).day)
+        assertTrue(pattern.irregular)
+        assertEquals(2, cycleChapters(entries, today).last().bleedingDays)
+        assertEquals(PeriodStartMark.START, CycleLog.fromJson(entries[1].toJson()).periodStartMark)
+        assertEquals(PeriodStartMark.AUTOMATIC, CycleLog.fromJson(JSONObject()).periodStartMark)
+    }
     @Test fun overdueCycleIsNeverSilentlyRolledForward() {
         val pattern = cyclePattern(listOf(start), prefs)
         val day = cycleDayState(start.plusDays(45), pattern, prefs)

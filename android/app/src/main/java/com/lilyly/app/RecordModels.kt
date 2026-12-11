@@ -67,6 +67,14 @@ enum class HomeTestResult(val label: String) {
     }
 }
 
+enum class PeriodStartMark(val label: String) {
+    AUTOMATIC("Use estimate"), START("Period started"), CONTINUATION("Not the start");
+
+    companion object {
+        fun fromStored(value: String) = entries.firstOrNull { it.name == value } ?: AUTOMATIC
+    }
+}
+
 data class CycleLog(
     val id: String = UUID.randomUUID().toString(),
     var date: String = LocalDate.now().toString(),
@@ -90,7 +98,8 @@ data class CycleLog(
     val ratingsRecorded: Boolean = false,
     val contraceptionOnDate: CycleContraception = CycleContraception.NOT_RECORDED,
     val pregnancyTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
-    val ovulationTest: HomeTestResult = HomeTestResult.NOT_RECORDED
+    val ovulationTest: HomeTestResult = HomeTestResult.NOT_RECORDED,
+    val periodStartMark: PeriodStartMark = PeriodStartMark.AUTOMATIC
 ) {
     fun recordedHomeTests() = buildList {
         if (pregnancyTest != HomeTestResult.NOT_RECORDED) add("Pregnancy test · ${pregnancyTest.label}")
@@ -104,6 +113,7 @@ data class CycleLog(
         .put("selections", JSONArray(selections.toList())).put("ratingsRecorded", ratingsRecorded).put("wakingTemperature",wakingTemperature)
         .put("contraceptionOnDate", contraceptionOnDate.name)
         .put("pregnancyTest", pregnancyTest.name).put("ovulationTest", ovulationTest.name)
+        .put("periodStartMark", periodStartMark.name)
 
     companion object {
         fun fromJson(o: JSONObject) = CycleLog(
@@ -118,7 +128,8 @@ data class CycleLog(
             ratingsRecorded = o.optBoolean("ratingsRecorded", false),
             contraceptionOnDate = CycleContraception.fromStored(o.optString("contraceptionOnDate")),
             pregnancyTest = HomeTestResult.fromStored(o.optString("pregnancyTest")),
-            ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest"))
+            ovulationTest = HomeTestResult.fromStored(o.optString("ovulationTest")),
+            periodStartMark = PeriodStartMark.fromStored(o.optString("periodStartMark"))
         )
     }
 }

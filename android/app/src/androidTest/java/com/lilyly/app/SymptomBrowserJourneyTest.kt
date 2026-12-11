@@ -48,6 +48,7 @@ class SymptomBrowserJourneyTest {
             store.upsertCycle(CycleLog(date = day.toString(), period = true, flow = "Heavy", notes = "Earlier entry", selections = setOf("My earlier label")))
             rule.activity.setContent { LilylyTheme(true) { DailyLogSheet(store, day, {}) } }
         }
+        rule.onNodeWithTag("daily-cycle-log").performScrollToNode(hasText("Browse symptoms · 1 selected"))
         rule.onNodeWithText("Browse symptoms · 1 selected").performClick()
         rule.onNodeWithText("Search symptoms or groups").performTextInput("Endometriosis")
         screenshot("symptoms-endo.png")

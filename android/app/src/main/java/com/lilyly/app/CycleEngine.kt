@@ -17,10 +17,30 @@ data class CyclePreferences(
 
 data class CyclePattern(val starts: List<LocalDate>, val length: Int, val irregular: Boolean, val samples: Int)
 
-fun cyclePattern(dates: List<LocalDate>, preferences: CyclePreferences): CyclePattern {
-    val sorted = dates.distinct().sorted()
-    // A missing daily log must not turn each bleeding day into a new period.
-    val starts = sorted.filterIndexed { i, d -> i == 0 || ChronoUnit.DAYS.between(sorted[i - 1], d) > 10 }
+fun cyclePattern(dates: List<LocalDate>, preferences: CyclePreferences): CyclePattern =
+    cyclePatternWithMarks(dates.associateWith { PeriodStartMark.AUTOMATIC }, preferences)
+
+internal fun cyclePatternFromLogs(
+    logs: List<CycleLog>, preferences: CyclePreferences, today: LocalDate = LocalDate.now()
+): CyclePattern {
+    val byDate = logs.asSequence().filter { it.period }.mapNotNull { log ->
+        val date = runCatching { LocalDate.parse(log.date) }.getOrNull() ?: return@mapNotNull null
+        if (date > today) null else date to log.periodStartMark
+    }.toMap()
+    return cyclePatternWithMarks(byDate, preferences)
+}
+
+private fun cyclePatternWithMarks(marks: Map<LocalDate, PeriodStartMark>, preferences: CyclePreferences): CyclePattern {
+    val sorted = marks.keys.sorted()
+    // Missing daily logs don't turn each bleeding day into a new period. A deliberate
+    // start or continuation overrides that grouping without changing the bleeding log.
+    val starts = sorted.filterIndexed { i, day ->
+        when (marks.getValue(day)) {
+            PeriodStartMark.START -> true
+            PeriodStartMark.CONTINUATION -> false
+            PeriodStartMark.AUTOMATIC -> i == 0 || ChronoUnit.DAYS.between(sorted[i - 1], day) > 10
+        }
+    }
     val intervals = starts.zipWithNext().map { (a, b) -> ChronoUnit.DAYS.between(a, b).toInt() }.takeLast(6)
     val plausible = intervals.filter { it in 15..90 }
     val length = if (preferences.useHistory && plausible.isNotEmpty()) plausible.average().roundToInt() else preferences.length
