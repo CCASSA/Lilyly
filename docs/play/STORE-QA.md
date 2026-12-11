@@ -5,11 +5,18 @@ The build checks are technical evidence only. Review the final bundle on a Play 
 | Gate | What to verify | Evidence still required |
 |---|---|---|
 | Existing install | Upgrade a test install signed by the Play app signing key. Open a saved notebook, cycle log, medication schedule and imported book after updating. | Play-delivered installation on physical hardware; a debug keystore cannot substitute. |
-| Privacy | Lock while a journal page is open, return from Recents, rotate and send a share intent while locked. Test both biometric authentication and the configured PIN fallback. | Real Samsung device, including notification denied and lock enabled. |
+| Privacy | Lock while a journal page is open, return from Recents, rotate and send a share intent while locked. Test both biometric authentication and Android’s device screen lock. | Real Samsung device, including notification denied and lock enabled. |
 | Accessibility | TalkBack can name the Cycle calendar dates, scrapbook tools and Reading Nook navigation. At maximum supported text size the user can reach Save with the keyboard open. | Physical-device review and fixes for any blockers. |
 | Recovery | Create a synthetic journal with media and a book, export an encrypted backup, and verify wrong-password rejection and successful restoration to a separate installation. Check the Android backup exclusions in the packaged app. | Confirm on the intended physical hardware that a device migration does not silently recreate private Lilyly records. Keep the original install until manual restore media and record counts have been checked. |
 | Content | Audit listing claims, privacy disclosures, licenses, dependencies and packed release assets. Do not advertise planned features as implemented. | Public publisher contact, rights review and matching live privacy policy. |
 | Store review | Check the uploaded AAB’s app signing certificate, release version code, device coverage, native-library compatibility, content rating and Play pre-launch report. | Publisher’s authenticated Play Console. |
+
+## 0.80 handoff baseline
+
+- **Available for preview testing:** [0.80 milestone](https://github.com/CCASSA/Lilyly/actions/runs/48799574491) at app revision `080f5bb817a94b11a7f28c4f53d44c0ca70636b9`. Seventy-five Android emulator tests and the synthetic legacy upgrade/merge checks passed. The preview package is not the production package and cannot upgrade it.
+- **Most recent compiled backup-policy evidence:** [0.79 production bundle emulator check](https://github.com/CCASSA/Lilyly/actions/runs/48796731526). This inspected the installed production base APK. A new local split-install run is requested for the unchanged 0.80 Android sources; do not treat that run as passed until its logs confirm it.
+- **First owner-controlled check:** If there is a spare Android phone or test-only profile, use [the physical test protocol](DEVICE-TEST-PROTOCOL.md) with a synthetic Cycle day and separate pregnancy notebook note. Confirm an in-place preview update retains both, then test large text/TalkBack and the single-day removal. Keep the original installation and any personal data untouched. If no spare environment is available, leave these checks unverified.
+- **Before submitting a store test build:** The publisher must confirm the Play package/track, registered upload key, public contact and live privacy policy. Keep keys, passwords and personal health records out of chat and repository. Track submission, live review and independent clinical/localization review separately. See [publishing steps](PUBLISH.md).
 
 ## Samsung check with synthetic data
 
@@ -23,6 +30,6 @@ Use the [physical-device test protocol](DEVICE-TEST-PROTOCOL.md) to record pass/
 
 ## Full product scope that remains
 
-The release preflight does not retire the larger roadmap. Remaining areas include expanded pregnancy/TTC accessibility, independent clinical and localization review, schedules beyond weekdays, deeper medication correlations, broader reference content and accessibility polish. See [Completion gates](../COMPLETION-GATES.md) for the complete working list.
+The release preflight does not retire the larger roadmap. Remaining areas include expanded pregnancy/TTC accessibility, independent clinical and localization review, schedule changes beyond weekdays and fixed-day intervals, deeper medication correlations, broader reference content and accessibility polish. See [Completion gates](../COMPLETION-GATES.md) for the complete working list.
 
 Android platform reference: [Back up user data with Auto Backup](https://developer.android.com/identity/data/autobackup), including separate cloud and device-transfer rules. The production emulator workflow decodes the installed base APK’s legacy and modern rule XML and rejects any missing full-storage exclusions. Packaging checks do not replace hardware verification. See [Android APK Analyzer](https://developer.android.com/tools/apkanalyzer) for the resource decoder.

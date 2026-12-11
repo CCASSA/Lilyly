@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.78.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified preview baseline in this record is 0.80.
 
 ## Current gaps to close
 
@@ -69,6 +69,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.78](https://github.com/CCASSA/Lilyly/actions/runs/48789484335): existing reproductive care guidance appears immediately after selection; 73 Android journeys. Real TalkBack and independent clinical review remain open.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
+- [0.80](https://github.com/CCASSA/Lilyly/actions/runs/48799574491): reading time grouped by recorded start date and single-day Cycle removal that preserves separate pregnancy notes; 75 Android journeys.
 
 ## Evidence required for a finished feature
 

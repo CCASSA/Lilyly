@@ -1,1 +1,1 @@
-Verify 0.79: inspect compiled storage exclusions in the installed base APK; local emulator only.
+0.80 release candidate sources: verify installed production split and compiled backup policy on a local emulator only. No publishing.
