@@ -109,7 +109,7 @@ fun JournalListScreen(
                 }
                 items(entries, key = { it.id }) { entry ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onEdit(entry.id) },
+                        modifier = Modifier.fillMaxWidth().testTag("journal-page-${entry.id}").clickable { onEdit(entry.id) },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         shape = RoundedCornerShape(18.dp)
                     ) {

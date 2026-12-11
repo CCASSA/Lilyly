@@ -1,1 +1,1 @@
-0.37 deliberate validation: optional private pregnancy due date without deriving a date or changing predictions
+0.37 deliberate retry: reopen the saved scrapbook through its tappable card instead of merged title text

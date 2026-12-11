@@ -90,7 +90,10 @@ class CycleJourneyTest {
         rule.runOnUiThread {
             (rule.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(rule.activity.window.decorView.windowToken, 0)
         }
-        rule.onNodeWithText("❦ Emulator scrapbook").performClick()
+        val savedPageId = rule.runOnIdle {
+            AppStore(rule.activity).journalEntries.single { it.title == "Emulator scrapbook" }.id
+        }
+        rule.onNodeWithTag("journal-page-$savedPageId").assertIsDisplayed().performClick()
         rule.onNodeWithText("A little piece of today").assertIsDisplayed()
         screenshot("scrapbook.png")
         rule.runOnUiThread {
