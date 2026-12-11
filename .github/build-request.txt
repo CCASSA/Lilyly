@@ -1,1 +1,1 @@
-0.47 deliberate validation: select and arrange journal pages for a printable PDF without altering notebooks
+0.48 deliberate validation: inspect dates for opted-in insight sources without inferring missing data

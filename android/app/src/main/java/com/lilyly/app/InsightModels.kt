@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-val insightSources=listOf("Sleep","Sanctuary","Cycle","Dreams")
+val insightSources=listOf("Sleep","Sanctuary","Cycle","Dreams","Medication logs")
 data class InsightPoint(val date:String,val value:Double)
 data class InsightGroup(val label:String,val points:List<InsightPoint>) {
     val mean:Double get()=points.map {it.value}.average()
@@ -43,4 +43,27 @@ internal fun insightRest(rows:List<SleepRecord>):Map<String,Long> {
         val minutes=rows.sumOf {it.durationMinutes}
         if(overlaps || minutes>1440) null else date to minutes
     }.toMap()
+}
+
+internal data class InsightCoverage(val bySource: Map<String, List<String>>) {
+    val dates: Int get() = bySource.values.flatten().distinct().size
+}
+
+/** Counts distinct dated records, not inferred observations or days suitable for analysis. */
+internal fun insightCoverage(sleeps: List<SleepRecord>, mind: List<MentalCheckIn>, cycles: List<CycleLog>,
+    medicationLogs: List<MedicationLog>, enabled: Set<String>, days: Int, today: LocalDate): InsightCoverage {
+    val first = today.minusDays(days.coerceIn(1,365).toLong()-1)
+    fun date(raw: String) = runCatching { LocalDate.parse(raw) }.getOrNull()
+    fun momentDate(raw: String) = runCatching { LocalDateTime.parse(raw).toLocalDate() }.getOrNull()
+    val rows = insightSources.filter { it in enabled }.associateWith { source ->
+        when (source) {
+            "Sleep" -> sleeps.mapNotNull { if(sleepMinutes(it.bedtime,it.wakeTime)!=null) date(it.date) else null }
+            "Sanctuary" -> mind.mapNotNull { momentDate(it.dateTime) }
+            "Cycle" -> cycles.mapNotNull { date(it.date) }
+            "Dreams" -> sleeps.filter { it.dream.isNotBlank() || it.symbols.isNotEmpty() || it.nightmare || it.lucid }.mapNotNull { date(it.date) }
+            "Medication logs" -> medicationLogs.mapNotNull { momentDate(it.dateTime) }
+            else -> emptyList()
+        }.filter { it in first..today }.distinct().sortedDescending().map { it.toString() }
+    }
+    return InsightCoverage(rows)
 }

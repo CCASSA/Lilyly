@@ -1,6 +1,8 @@
 package com.lilyly.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
@@ -19,6 +21,9 @@ fun InsightsScreen(store:AppStore,onBack:()->Unit,onDay:(String)->Unit) {
     androidx.activity.compose.BackHandler(onBack=onBack)
     var choosing by rememberSaveable {mutableStateOf(false)}
     var expanded by rememberSaveable {mutableStateOf("")}
+    var coverageOpen by rememberSaveable {mutableStateOf(false)}
+    var coverageSource by rememberSaveable {mutableStateOf("")}
+    val coverage=insightCoverage(store.sleepRecords,store.mentalCheckIns,store.cycleLogs,store.medicationLogs,store.insightData,store.insightDays,LocalDate.now())
     val report=personalInsights(store.sleepRecords,store.mentalCheckIns,store.cycleLogs,store.insightData,store.insightDays,LocalDate.now())
     val phases=phaseInsights(store.sleepRecords,store.mentalCheckIns,store.cycleLogs,store.insightData,store.insightDays,LocalDate.now(),store.cyclePreferences)
     Scaffold(topBar={TopAppBar(title={Text("Threads over time")},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}})}) {padding ->
@@ -29,13 +34,30 @@ fun InsightsScreen(store:AppStore,onBack:()->Unit,onDay:(String)->Unit) {
                 Text("Small observations, held gently. Choose which parts of your world can meet here.")
                 TextButton(onClick={choosing=true}) {Text("Choose insight data")}
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {items(listOf(30,90,365)) {days -> FilterChip(store.insightDays==days,{store.updateInsightPreferences(days=days)},label={Text("$days days")})}}
-                Text("${report.dates} recorded dates in this window",style=MaterialTheme.typography.labelLarge)
+                Text("${coverage.dates} recorded dates in this window",style=MaterialTheme.typography.labelLarge)
             }
             if(store.insightData.isEmpty()) item {Text("Your choice comes first",style=MaterialTheme.typography.titleLarge);Text("No data is included yet. Choose insight data to begin. Your selections stay on this device and are included in your Lilyly backup.")}
             else {
                 item {
                     Text("Included · ${insightSources.filter {it in store.insightData}.joinToString(" · ")}",style=MaterialTheme.typography.labelLarge)
                     Text("Comparisons use recorded time in bed and ratings on the waking date. Multiple ratings become one daily average. Unrecorded ratings are never guessed.",style=MaterialTheme.typography.bodySmall)
+                }
+                item {
+                    TextButton(onClick={coverageOpen=!coverageOpen}) {Text(if(coverageOpen) "Hide dates by source" else "View dates by source")}
+                }
+                if(coverageOpen) {
+                    item {Text("These are dates with records, not necessarily dates used in comparisons. Dates without records don't mean nothing happened.",style=MaterialTheme.typography.bodySmall)}
+                    coverage.bySource.forEach { (source, dates) ->
+                        item(key="coverage-$source") {
+                            TextButton(enabled=dates.isNotEmpty(),onClick={coverageSource=if(coverageSource==source) "" else source}) {
+                                Text("$source · ${dates.size} ${if(dates.size==1) "date" else "dates"}")
+                            }
+                            if(source=="Medication logs") Text("Only recorded dates, not whether medication worked or was taken as prescribed.",style=MaterialTheme.typography.bodySmall)
+                        }
+                        if(coverageSource==source) items(dates,key={"coverage-$source-$it"}) {day ->
+                            TextButton(onClick={onDay(day)}) {Text("Open day · $day")}
+                        }
+                    }
                 }
                 if(report.comparisons.isEmpty()) item {
                     Text("Let the threads gather",style=MaterialTheme.typography.headlineSmall)
@@ -66,7 +88,7 @@ fun InsightsScreen(store:AppStore,onBack:()->Unit,onDay:(String)->Unit) {
                     BotanicalDivider()
                     Text("Your cycle rhythms",style=MaterialTheme.typography.headlineSmall)
                     Text(phases.explanation)
-                    Text("These are calendar estimates, not confirmed ovulation or hormone measurements. Current period and luteal settings also apply to past dates; historical contraception changes are not recorded here.",style=MaterialTheme.typography.bodySmall)
+                    Text("These are calendar estimates, not confirmed ovulation or hormone measurements. Current period and luteal settings also apply to past dates; the separate method-change timeline isn't used to calculate these estimates.",style=MaterialTheme.typography.bodySmall)
                 }
                 phases.comparisons.forEach {comparison ->
                     item(key="phase-${comparison.metric}") {
@@ -96,7 +118,7 @@ fun InsightsScreen(store:AppStore,onBack:()->Unit,onDay:(String)->Unit) {
             }
         }
     }
-    if(choosing) AlertDialog(onDismissRequest={choosing=false},title={Text("Your data, your choice")},text={Column {
+    if(choosing) AlertDialog(onDismissRequest={choosing=false},title={Text("Your data, your choice")},text={Column(Modifier.verticalScroll(rememberScrollState())) {
         Text("Choose the sources used only in this insights space. Turning one off does not delete its records.")
         insightSources.forEach {source -> Row {Checkbox(source in store.insightData,{selected->store.updateInsightPreferences(sources=if(selected)store.insightData+source else store.insightData-source)});Text(source,Modifier.padding(top=12.dp))}}
     }},confirmButton={TextButton(onClick={choosing=false}){Text("Done")}})

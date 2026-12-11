@@ -48,4 +48,42 @@ class InsightsJourneyTest {
             store.updateInsightPreferences(emptySet(),90)
         }
     }
+
+    @Test fun medicationCoverageIsOptInAndLinksOnlyRealDatedRecords() {
+        val date=LocalDate.now().minusDays(2)
+        val context=rule.activity
+        var opened=""
+        rule.runOnUiThread {
+            val secure=SecurePreferences(context)
+            val keys=listOf("settings","medicationLogs")
+            previous=keys.associateWith {key -> secure.get(key, if(key=="settings") "{}" else "[]")}
+            val logs=listOf(
+                MedicationLog(id="one",dateTime=date.atTime(8,0).toString(),notes="Do not show my dose note"),
+                MedicationLog(id="two",dateTime=date.atTime(20,0).toString(),status="Skipped"),
+                MedicationLog(id="future",dateTime=date.plusYears(1).atTime(8,0).toString()),
+                MedicationLog(id="malformed",dateTime=date.toString()+" not a timestamp")
+            )
+            secure.writeBatch(mapOf("medicationLogs" to org.json.JSONArray(logs.map {it.toJson()}).toString()))
+            val store=AppStore(context)
+            store.updateInsightPreferences(setOf("Cycle"),30)
+            rule.activity.setContent {LilylyTheme(true) {InsightsScreen(store,{}, {opened=it})}}
+        }
+        val list=rule.onNodeWithTag("insights")
+        list.performScrollToNode(hasText("View dates by source"))
+        rule.onNodeWithText("View dates by source").performClick()
+        rule.onNodeWithText("Medication logs · 1 date").assertDoesNotExist()
+        list.performScrollToNode(hasText("Choose insight data"))
+        rule.onNodeWithText("Choose insight data").performClick()
+        rule.onAllNodes(isToggleable())[4].performScrollTo().performClick()
+        rule.onNodeWithText("Done").performClick()
+        list.performScrollToNode(hasText("Medication logs · 1 date"))
+        rule.onNodeWithText("Medication logs · 1 date").performClick()
+        list.performScrollToNode(hasText("Open day · $date"))
+        rule.onNodeWithText("Do not show my dose note").assertDoesNotExist()
+        rule.onNodeWithText("Open day · $date").performClick()
+        rule.runOnUiThread {
+            assertEquals(date.toString(),opened)
+            assertEquals(setOf("Cycle","Medication logs"),AppStore(context).insightData)
+        }
+    }
 }
