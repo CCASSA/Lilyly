@@ -1,1 +1,1 @@
-0.38 deliberate validation: Reading Nook filters and focus-safe custom symptom entry, plus all upgrade checks
+0.39 deliberate validation: export the rendered scrapbook canvas PNG after a private destination confirmation
