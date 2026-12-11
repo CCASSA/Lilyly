@@ -13,6 +13,8 @@ The build checks are technical evidence only. Review the final bundle on a Play 
 
 ## Samsung check with synthetic data
 
+Use the [physical-device test protocol](DEVICE-TEST-PROTOCOL.md) to record pass/fail evidence without using personal records. No physical-device pass is recorded.
+
 1. Update the matching preview in place; do not uninstall an existing installation. If the previews install separately, export an encrypted backup in the old app and use **Restore from backup → Merge backup** in the new one. Verify a made-up notebook entry and its media before trusting a merge.
 2. On a made-up scrapbook page, position and rotate a nonprivate photo. Export a canvas PNG, reopen it in Files or Gallery and compare its composition. The PNG is not protected by Lilyly’s lock; delete the synthetic export after the check if you do not want it.
 3. At large system text size, search and check a symptom, return to the daily log and verify its Save action remains reachable. Use TalkBack to confirm the checkbox state and calendar date are announced.
