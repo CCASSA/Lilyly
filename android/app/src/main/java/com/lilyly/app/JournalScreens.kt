@@ -13,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,15 +63,17 @@ import coil3.compose.AsyncImage
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun JournalListScreen(
     store: AppStore,
     section: String,
     onBack: (() -> Unit)? = null,
     onEdit: (String) -> Unit,
-    onNew: () -> Unit
+    onNew: () -> Unit,
+    onCorrespondence: (String) -> Unit = {}
 ) {
+    var showTopics by rememberSaveable(section) { mutableStateOf(false) }
     var search by rememberSaveable(section) { mutableStateOf("") }
     var favoritesOnly by rememberSaveable(section) { mutableStateOf(false) }
     var notebook by rememberSaveable(section) { mutableStateOf("") }
@@ -90,9 +94,21 @@ fun JournalListScreen(
         }
     ) { padding ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("journal-list"),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (section == correspondenceBook) item {
+                    Text("What things mean to you", style = MaterialTheme.typography.headlineMedium)
+                    Text("Keep your own associations, observations and sources here. Personal notes and traditions aren’t scientific or medical claims.")
+                    TextButton(onClick = { showTopics = !showTopics }) {
+                        Text(if (showTopics) "Hide topic choices" else "Start with a topic")
+                    }
+                    if (showTopics) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        correspondenceTopics.forEach { topic ->
+                            TextButton(onClick = { onCorrespondence(topic) }) { Text(topic) }
+                        }
+                    }
+                }
                 item {
                     NotebookShelf(store,section,notebook,{notebook=it})
                     TextButton(onClick={chooseTemplate=true}) { Text("Create from a template") }
@@ -141,18 +157,19 @@ fun JournalEditorScreen(
     section: String,
     onDone: () -> Unit,
     onBack: () -> Unit,
-    lunarDate: LocalDate? = null
+    lunarDate: LocalDate? = null,
+    correspondenceTopic: String? = null
 ) {
     val context = LocalContext.current
     val original = remember(editingId) { store.journalEntries.firstOrNull { it.id == editingId } }
-    var draft by rememberSaveable(editingId, section) { mutableStateOf((original?.copy() ?: lunarDate?.let { moonReflectionDraft(it) } ?: JournalEntry(section = section, title = "")).toJson().toString()) }
+    var draft by rememberSaveable(editingId, section) { mutableStateOf((original?.copy() ?: lunarDate?.let { moonReflectionDraft(it) } ?: if (section == correspondenceBook) correspondenceDraft(correspondenceTopic) else JournalEntry(section = section, title = "")).toJson().toString()) }
     var entry by remember(editingId, section) { mutableStateOf(JournalEntry.fromJson(JSONObject(draft))) }
     LaunchedEffect(entry) { draft = entry.toJson().toString() }
     val initial = remember(editingId, section) { entry.toJson().toString() }
     var confirmLeave by remember { mutableStateOf(false) }
     fun leave() { if (entry.toJson().toString() != initial) confirmLeave = true else onBack() }
     BackHandler { leave() }
-    var mode by rememberSaveable { mutableStateOf("Canvas") }
+    var mode by rememberSaveable { mutableStateOf(if (section == correspondenceBook) "Text" else "Canvas") }
     var confirmDelete by remember { mutableStateOf(false) }
     var templateSaved by remember { mutableStateOf(false) }
     var choosingInspiration by rememberSaveable {mutableStateOf(false)}
@@ -211,6 +228,10 @@ fun JournalEditorScreen(
                 }
             } else if (mode == "Text") {
                 item {
+                    if (section == correspondenceBook) Text(
+                        "What do you associate with it? Note where you learned it, or how that meaning became yours.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     OutlinedTextField(
                         value = entry.body,
                         onValueChange = { entry = entry.copy(body = it) },

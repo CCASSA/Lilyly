@@ -1,1 +1,1 @@
-0.69 deliberate validation: optional medication schedule dates preserve personal dose logs
+0.70 deliberate validation: private searchable personal correspondences book and topic starters

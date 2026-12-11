@@ -59,11 +59,11 @@ fun MoreHubScreen(
     )
     LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Books & rooms", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
-        items(listOf("Grimoire", "Poems", "Spells", "Dreams", "Ideas")) { section ->
+        items(listOf("Grimoire", "Poems", "Spells", "Dreams", "Ideas", correspondenceBook)) { section ->
             Card(Modifier.fillMaxWidth().clickable { onOpenSection(section) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(if(section == "Dreams") "Night garden · sleep & dreams" else if(section == "Spells") "Ritual room · spells & intentions" else section, fontWeight = FontWeight.Bold)
-                    Text("Open your $section book", style = MaterialTheme.typography.bodySmall)
+                    Text(if(section == correspondenceBook) "Keep your own notes on symbols, seasons and meanings" else "Open your $section book", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

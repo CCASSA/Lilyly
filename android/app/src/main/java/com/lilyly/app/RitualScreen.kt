@@ -20,7 +20,7 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RitualScreen(store:AppStore,onBack:()->Unit,onPages:()->Unit,onJournal:(JournalEntry)->Unit) {
+fun RitualScreen(store:AppStore,onBack:()->Unit,onPages:()->Unit,onCorrespondences:()->Unit,onJournal:(JournalEntry)->Unit) {
     var editing by rememberSaveable {mutableStateOf<String?>(null)}
     var search by rememberSaveable {mutableStateOf("")}
     var filter by rememberSaveable {mutableStateOf("All")}
@@ -41,6 +41,7 @@ fun RitualScreen(store:AppStore,onBack:()->Unit,onPages:()->Unit,onJournal:(Jour
                 Text("Your own practices, plans and reflections. Let them mean what they mean to you.")
                 Button(onClick={begin()}) {Text("Create a ritual")}
                 TextButton(onClick=onPages) {Text("Open all spell pages")}
+                TextButton(onClick=onCorrespondences) {Text("Open personal correspondences")}
             }
             item {
                 Text("A place to begin",style=MaterialTheme.typography.titleLarge)

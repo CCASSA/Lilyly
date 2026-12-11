@@ -44,6 +44,7 @@ fun LilylyApp(store: AppStore, openMedication: Boolean = false, openInspiration:
         var route by rememberSaveable { mutableStateOf(if(openInspiration) "inspiration" else if(openMedication) "sanctuary" else "home") }
         var section by rememberSaveable { mutableStateOf("Journal") }
         var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+        var correspondenceTopic by rememberSaveable { mutableStateOf<String?>(null) }
 
         var initialCycleDate by rememberSaveable {mutableStateOf<String?>(null)}
         var initialBookId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -107,8 +108,20 @@ fun LilylyApp(store: AppStore, openMedication: Boolean = false, openInspiration:
                         onOpenEntry = { entry -> editingId=entry.id;section=entry.section;route="editor" }
                     )
                     "journal" -> JournalListScreen(store, "Journal", onEdit = { editingId = it; section = "Journal"; route = "editor" }, onNew = { editingId = null; section = "Journal"; route = "editor" })
-                    "section" -> JournalListScreen(store, section, onBack = { route = "home" }, onEdit = { editingId = it; route = "editor" }, onNew = { editingId = null; route = "editor" })
-                    "editor" -> JournalEditorScreen(store, editingId, section, onDone = { route = if (section == "Journal") "journal" else "section" }, onBack = { route = if (section == "Journal") "journal" else "section" })
+                    "section" -> JournalListScreen(store, section,
+                        onBack = { route = if (section == correspondenceBook) "more" else "home" },
+                        onEdit = { editingId = it; route = "editor" },
+                        onNew = { editingId = null; correspondenceTopic = null; route = "editor" },
+                        onCorrespondence = { topic -> editingId = null; correspondenceTopic = topic; route = "editor" }
+                    )
+                    "editor" -> {
+                        val returnToBook = {
+                            correspondenceTopic = null
+                            route = if (section == "Journal") "journal" else "section"
+                        }
+                        JournalEditorScreen(store, editingId, section, onDone = returnToBook,
+                            onBack = returnToBook, correspondenceTopic = correspondenceTopic)
+                    }
                     "cycle" -> CycleScreen(store,initialCycleDate)
                     "sanctuary" -> SanctuaryScreen(store, sanctuaryTab, onInsights={route="insights"}, onJournal={entry -> editingId=entry.id;section=entry.section;route="editor"})
                     "more" -> MoreHubScreen(
@@ -137,7 +150,7 @@ fun LilylyApp(store: AppStore, openMedication: Boolean = false, openInspiration:
                             "Rituals" -> route="rituals"
                         }
                     })
-                    "rituals" -> RitualScreen(store, onBack={route="more"}, onPages={section="Spells";route="section"}, onJournal={entry -> section=entry.section;editingId=entry.id;route="editor"})
+                    "rituals" -> RitualScreen(store, onBack={route="more"}, onPages={section="Spells";route="section"}, onCorrespondences={section=correspondenceBook;route="section"}, onJournal={entry -> section=entry.section;editingId=entry.id;route="editor"})
                     "moon-editor" -> JournalEditorScreen(store,null,"Journal",onDone={route="calendar"},onBack={route="calendar"},lunarDate=calendarDate?.let {java.time.LocalDate.parse(it)})
                     "calendar" -> MagicalCalendarScreen(store, calendarDate, onBack = { route = calendarOrigin }, onDay = {calendarDate=it;insightDate=it;dayOrigin="calendar";route="day"},onJournal={calendarDate=it;route="moon-editor"})
                     "inspiration" -> InspirationScreen(store,onBack={route="more"})
