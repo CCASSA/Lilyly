@@ -19,8 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private companion object { val staleCacheSweepStarted=java.util.concurrent.atomic.AtomicBoolean(false) }
     private lateinit var store:AppStore
     private var shareHandled=false
     private var shareInput:SharedInspiration?=null
@@ -80,6 +84,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         store=AppStore(this)
+        if(staleCacheSweepStarted.compareAndSet(false,true)) {
+            val cache=applicationContext.cacheDir
+            lifecycleScope.launch(Dispatchers.IO) { clearStaleExportCache(cache) }
+        }
         shareHandled=savedInstanceState?.getBoolean("shareHandled") ?: false
         openInspiration=savedInstanceState?.getBoolean("openInspiration") ?: false
         reviewingShare=!shareHandled && intent.action in listOf(android.content.Intent.ACTION_SEND,android.content.Intent.ACTION_SEND_MULTIPLE)

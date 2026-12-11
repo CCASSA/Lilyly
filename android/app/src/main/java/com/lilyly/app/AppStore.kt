@@ -50,6 +50,9 @@ internal class SecurePreferences(context: Context, namespace: String = "lilyly_s
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
         return String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8)
     }
+    // The file picker may outlive its original Activity, so seal temporary export selections too.
+    fun sealExportSelection(plain: String): String = encode(plain)
+    fun openExportSelection(sealed: String): String = decode(sealed)
     fun put(name: String, plain: String) { prefs.edit().putString(name, encode(plain)).apply() }
     fun get(name: String, fallback: String = ""): String {
         val payload = prefs.getString(name, null) ?: return fallback

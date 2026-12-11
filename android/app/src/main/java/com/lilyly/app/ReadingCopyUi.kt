@@ -40,7 +40,7 @@ fun ReadingCopyButton(entries:List<JournalEntry>,defaultTitle:String) {
             try {
                 val result=withContext(Dispatchers.IO) {
                     require(snapshot?.exists()==true){"The export selection expired. Please choose Export reading copy again."}
-                    val data=org.json.JSONObject(snapshot.readText())
+                    val data=org.json.JSONObject(SecurePreferences(context).openExportSelection(snapshot.readText()))
                     val temp=File.createTempFile("reading-copy-",".pdf",context.cacheDir)
                     try {
                         val result=ReadingCopyPdf(context).write(readingCopyEntries(data.getString("entries")),data.getString("title"),temp)
@@ -106,8 +106,16 @@ fun ReadingCopyButton(entries:List<JournalEntry>,defaultTitle:String) {
         scope.launch {
             try {
                 val path=withContext(Dispatchers.IO){
-                    context.cacheDir.listFiles()?.filter {it.name.startsWith("reading-selection-") && System.currentTimeMillis()-it.lastModified()>86400000L}?.forEach {it.delete()}
-                    File.createTempFile("reading-selection-",".json",context.cacheDir).apply {writeText(org.json.JSONObject().put("title",chosenTitle).put("entries",frozen).toString())}.absolutePath
+                    val payload=org.json.JSONObject().put("title",chosenTitle).put("entries",frozen).toString()
+                    val sealed=SecurePreferences(context).sealExportSelection(payload)
+                    val file=File.createTempFile("reading-selection-",".json",context.cacheDir)
+                    try {
+                        file.writeText(sealed)
+                        file.absolutePath
+                    } catch(error: Exception) {
+                        file.delete()
+                        throw error
+                    }
                 }
                 snapshotPath=path;busy=false;picker.launch(readingCopyFilename(chosenTitle))
             }catch(e:Exception){snapshotPath?.let {File(it).delete()};snapshotPath=null;busy=false;message="Could not prepare the export. Please try again."}
