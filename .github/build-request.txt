@@ -1,1 +1,1 @@
-0.49 deliberate validation: twelve-position tarot spreads, large-text card view and corrected grimoire placement
+0.50 deliberate validation: persistent EPUB appearance options and PDF zoom buttons

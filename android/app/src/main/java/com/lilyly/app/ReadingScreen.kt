@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -199,12 +201,17 @@ fun BookshelfScreen(store: AppStore, onBack: () -> Unit, onJournal: (JournalEntr
     error?.let { message -> AlertDialog(onDismissRequest={error=null},title={Text("Couldn't open this book")},text={Text(message)},confirmButton={TextButton(onClick={error=null}) { Text("Close") }}) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookFiles, onBack: () -> Unit, onJournal: (JournalEntry) -> Unit) {
     val book = store.books.firstOrNull { it.id == initial.id } ?: return
     var position by rememberSaveable(book.id) { mutableIntStateOf(book.position) }
-    var font by rememberSaveable { mutableIntStateOf(19) }
+    val appearance=store.readerAppearance
+    val fontFamily=when(appearance.type) {
+        ReaderType.SERIF -> FontFamily.Serif
+        ReaderType.CLEAR -> FontFamily.SansSerif
+        ReaderType.MONO -> FontFamily.Monospace
+    }
     var text by remember(book.id) { mutableStateOf<List<ReadingUnit>>(emptyList()) }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -289,11 +296,24 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
                 bitmap?.let { bmp -> item {
                     var scale by remember(position) { mutableFloatStateOf(1f) }
                     var offset by remember(position) { mutableStateOf(Offset.Zero) }
-                    val transform = rememberTransformableState { zoom,pan,_ -> scale=(scale*zoom).coerceIn(1f,3f); offset=if(scale==1f) Offset.Zero else offset+pan }
-                    Box(Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat()/bmp.height).clip(RoundedCornerShape(4.dp)).transformable(transform)) {
+                    var viewport by remember { mutableStateOf(IntSize.Zero) }
+                    fun adjust(next: Float, pan: Offset = Offset.Zero) {
+                        scale=next.coerceIn(1f,3f)
+                        val limitX=viewport.width*(scale-1f)/2f
+                        val limitY=viewport.height*(scale-1f)/2f
+                        val proposed=offset+pan
+                        offset=Offset(proposed.x.coerceIn(-limitX,limitX),proposed.y.coerceIn(-limitY,limitY))
+                    }
+                    val transform = rememberTransformableState { zoom,pan,_ -> adjust(scale*zoom,pan) }
+                    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick={adjust(scale+.5f)},enabled=scale<3f) {Text("Zoom in")}
+                        TextButton(onClick={adjust(scale-.5f)},enabled=scale>1f) {Text("Zoom out")}
+                        TextButton(onClick={adjust(1f)},enabled=scale>1f) {Text("Fit page")}
+                    }
+                    Box(Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat()/bmp.height).onSizeChanged {viewport=it;adjust(scale)}.clip(RoundedCornerShape(4.dp)).transformable(transform)) {
                         Image(bmp.asImageBitmap(),"Page ${position+1}",modifier=Modifier.fillMaxWidth().graphicsLayer { scaleX=scale;scaleY=scale;translationX=offset.x;translationY=offset.y })
                     }
-                    Text("Pinch to zoom. Use Tools to bookmark or add a note.",style=MaterialTheme.typography.bodySmall)
+                    Text("Drag to move around a zoomed page. Use Tools to bookmark or add a note.",style=MaterialTheme.typography.bodySmall)
                 } }
             } else currentUnit?.let { unit ->
                 item { Text(unit.title,style=MaterialTheme.typography.headlineSmall) }
@@ -306,7 +326,7 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
                     Column {
                         SelectionContainer {
                             Text(part.unit.styledEpubText(highlights,MaterialTheme.colorScheme.primary.copy(alpha=.28f)),
-                                fontSize=font.sp,lineHeight=(font*1.55).sp,fontFamily=FontFamily.Serif)
+                                fontSize=appearance.size.sp,lineHeight=(appearance.size*appearance.spacing.multiplier).sp,fontFamily=fontFamily)
                         }
                         TextButton(onClick={noteQuote=paragraph;noteBody="";noteOpen=true},modifier=Modifier.semantics {contentDescription="Keep passage: ${paragraph.take(80)}"}) { Text("Keep this passage",style=MaterialTheme.typography.labelSmall) }
                         TextButton(onClick={highlightParagraph=start},modifier=Modifier.semantics {contentDescription="Highlight words: ${paragraph.take(80)}"}) {
@@ -340,7 +360,27 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
             }) { Text("Keep highlight") }
         },dismissButton={TextButton(onClick={highlightParagraph=-1}){Text("Cancel")}})
     }
-    if(panel.isNotEmpty()) ModalBottomSheet(onDismissRequest={panel=""}) {
+    if(panel=="Appearance") AlertDialog(onDismissRequest={panel=""},title={Text("Reading appearance")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text("These settings stay with your EPUB reader and respect your Android text scaling.")
+            Text("Text size · ${appearance.size}")
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                TextButton(enabled=appearance.size>13,onClick={store.saveReaderAppearance(appearance.copy(size=appearance.size-2))}) {Text("Smaller text")}
+                TextButton(enabled=appearance.size<35,onClick={store.saveReaderAppearance(appearance.copy(size=appearance.size+2))}) {Text("Larger text")}
+            }
+            Text("Typeface")
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                ReaderType.entries.forEach {type ->FilterChip(type==appearance.type,{store.saveReaderAppearance(appearance.copy(type=type))},label={Text(type.label)})}
+            }
+            Text("Line spacing")
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                ReaderSpacing.entries.forEach {spacing ->FilterChip(spacing==appearance.spacing,{store.saveReaderAppearance(appearance.copy(spacing=spacing))},label={Text(spacing.label)})}
+            }
+        }
+    },confirmButton={TextButton(onClick={panel=""}) {Text("Back to reading")}},dismissButton={
+        TextButton(onClick={store.saveReaderAppearance(ReaderAppearance())}) {Text("Reset appearance")}
+    })
+    if(panel=="Tools") ModalBottomSheet(onDismissRequest={panel=""}) {
         LazyColumn(Modifier.padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
                 Text(book.title,style=MaterialTheme.typography.headlineSmall)
@@ -350,7 +390,7 @@ private fun BookReaderScreen(store: AppStore, initial: LibraryBook, files: BookF
                     FilterChip(position in book.bookmarks,{store.saveBook(book.copy(bookmarks=if(position in book.bookmarks) book.bookmarks-position else book.bookmarks+position))},label={Text("Bookmark")})
                 }
                 TextButton(onClick={panel="";organize=true}) {Text("Book details & shelf")}
-                if(book.format=="EPUB") Row(verticalAlignment=Alignment.CenterVertically) { Text("Text size"); TextButton(onClick={font=(font-2).coerceAtLeast(13)}) {Text("A−")}; TextButton(onClick={font=(font+2).coerceAtMost(31)}) {Text("A+")} }
+                if(book.format=="EPUB") TextButton(onClick={panel="Appearance"}) {Text("Reading appearance")}
                 OutlinedTextField(query,{query=it},label={Text(if(book.format=="EPUB") "Search book text" else "Go to page number")},modifier=Modifier.fillMaxWidth())
                 if(book.format=="PDF") TextButton(onClick={query.toIntOrNull()?.takeIf { it in 1..book.units }?.let { savePosition(it-1);panel="" }},enabled=query.toIntOrNull()?.let { it in 1..book.units }==true) {Text("Go to page")}
                 Button(onClick={panel="";noteQuote="";noteBody="";noteOpen=true}) {Text("Write a reading note")}

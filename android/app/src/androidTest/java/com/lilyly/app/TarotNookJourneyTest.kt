@@ -21,8 +21,10 @@ import java.util.zip.ZipOutputStream
 class TarotNookJourneyTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
     private var previousBooks:String?=null
+    private var previousReaderSettings:String?=null
     @org.junit.After fun restoreBooks() {
         previousBooks?.let {books ->rule.runOnUiThread {SecurePreferences(rule.activity).writeBatch(mapOf("books" to books))}}
+        previousReaderSettings?.let {settings ->rule.runOnUiThread {SecurePreferences(rule.activity).writeBatch(mapOf("settings" to settings))}}
     }
 
     @Test fun revealReadingAndLinkItToAPersistentGrimoirePage() {
@@ -81,7 +83,9 @@ class TarotNookJourneyTest {
         rule.runOnUiThread {
             val secure=SecurePreferences(context)
             previousBooks=secure.get("books","[]")
-            secure.writeBatch(mapOf("books" to "[]"))
+            previousReaderSettings=secure.get("settings","{}")
+            val settings=org.json.JSONObject(previousReaderSettings ?: "{}").put("readerAppearance",ReaderAppearance().toJson())
+            secure.writeBatch(mapOf("books" to "[]", "settings" to settings.toString()))
             val store=AppStore(context);store.saveBook(imported);store.saveBook(importedPdf)
             rule.activity.setContent { LilylyTheme(true) { BookshelfScreen(store,{}, {}) } }
         }
@@ -118,11 +122,17 @@ class TarotNookJourneyTest {
         assertTrue(highlighted.any { row -> row.spanStyles.any { it.start==offset && it.end==offset+quote.length && it.item.background.alpha>0f } })
         rule.onNodeWithText("Tools").performClick()
         rule.onNodeWithText("Bookmark").performClick()
+        rule.onNodeWithText("Reading appearance").performScrollTo().performClick()
+        rule.onNodeWithText("Larger text").performScrollTo().performClick()
+        rule.onNodeWithText("Clear type").performScrollTo().performClick()
+        rule.onNodeWithText("Roomy").performScrollTo().performClick()
+        rule.onNodeWithText("Back to reading").performClick()
         rule.runOnUiThread {
             val reloaded=AppStore(context)
             val saved=reloaded.books.first { it.id==imported.id }
             assertEquals(1,saved.position);assertTrue(1 in saved.bookmarks)
             assertEquals("Celestial",reloaded.nookTheme)
+            assertEquals(ReaderAppearance(21,ReaderType.CLEAR,ReaderSpacing.ROOMY),reloaded.readerAppearance)
             val highlight=reloaded.bookNotes.single { it.bookId==imported.id && it.highlightStart==offset }
             assertEquals(quote,highlight.quote);assertEquals(offset+quote.length,highlight.highlightEnd)
             val note=reloaded.bookNotes.first { it.bookId==imported.id && it.note=="A line to remember" }
@@ -130,6 +140,15 @@ class TarotNookJourneyTest {
             val page=reloaded.journalBookNote(note)
             assertTrue(AppStore(context).journalEntries.any { it.id==page.id && it.body.contains("silver leaves") })
         }
+        rule.onNodeWithContentDescription("Back to shelves").performClick()
+        rule.onNodeWithTag("bookshelf").performScrollToNode(hasTestTag("book-${importedPdf.id}"))
+        rule.onNodeWithTag("book-${importedPdf.id}").performClick()
+        rule.waitUntil(10000) {rule.onAllNodesWithText("Zoom in").fetchSemanticsNodes().isNotEmpty()}
+        rule.onNodeWithText("Zoom out").assertIsNotEnabled()
+        rule.onNodeWithText("Zoom in").performClick()
+        rule.onNodeWithText("Zoom out").assertIsEnabled()
+        rule.onNodeWithText("Fit page").performClick()
+        rule.onNodeWithText("Zoom out").assertIsNotEnabled()
     }
     @Test fun sleepDreamAndJournalShareAPersistentRecord() {
         lateinit var store: AppStore

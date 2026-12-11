@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.48.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.49.
 
 ## Current gaps to close
 
@@ -12,7 +12,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | Sanctuary | Check-ins, separate diagnosed/exploring profiles, support plan, therapy notes, grouped searchable observation catalog, connected goals, and appointment date/time with optional private-title calendar drafts | Richer practice management, optional local appointment reminders, deeper longitudinal review and reviewed educational content |
 | Medication | Scheduled/PRN records, weekday schedules, private reminders, manual refill tracking | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
 | Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, selectable reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
-| Tarot and witchcraft | Visual deck, personal spreads, reading history, journal links, ritual records | Richer original/licensed card art, freeform/larger spreads, expanded reviewed references and personal correspondences |
+| Tarot and witchcraft | Visual deck, personal spreads up to twelve positions with a larger card view, reading history, journal links, ritual records | Richer original/licensed card art, freeform spatial spreads, expanded reviewed references and personal correspondences |
 | Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, daily threads, basic EPUB emphasis and exact-word highlighting | Richer EPUB layout, larger-library/performance checks and reading insights |
 | Moon | Browsable local lunar calendar, upcoming estimates, moon pages, day threads and seasonal dates | Ephemeris accuracy review, broader accessibility and physical-device validation |
 | Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons, and source-by-source access to dated records | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
@@ -33,6 +33,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.46](https://github.com/CCASSA/Lilyly/actions/runs/48707844852): dated contraception method changes, without changing prediction settings; 47 Android journeys.
 - [0.47](https://github.com/CCASSA/Lilyly/actions/runs/48709432966): journal page selection and ordering for printable reading copies; 48 Android journeys.
 - [0.48](https://github.com/CCASSA/Lilyly/actions/runs/48711450251): included record dates by source and opt-in medication log coverage; 49 Android journeys.
+- [0.49](https://github.com/CCASSA/Lilyly/actions/runs/48712598077): twelve-position spreads, larger card view, and corrected arrangement for new Grimoire copies.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

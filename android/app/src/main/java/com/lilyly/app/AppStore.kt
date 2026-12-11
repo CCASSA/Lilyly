@@ -118,6 +118,12 @@ class AppStore(context: Context) {
     }
     val books = mutableStateListOf<LibraryBook>()
     val bookNotes = mutableStateListOf<BookNote>()
+    internal var readerAppearance by mutableStateOf(ReaderAppearance())
+        private set
+    internal fun saveReaderAppearance(value: ReaderAppearance) {
+        readerAppearance=value.copy(size=value.size.coerceIn(13,35))
+        saveSettings()
+    }
     var nookTheme by mutableStateOf("Cottage")
         private set
     fun updateNookTheme(value: String) { nookTheme = value; secure.put("nookTheme", value) }
@@ -342,6 +348,7 @@ class AppStore(context: Context) {
         runCatching {
             val settings = JSONObject(secure.get("settings", "{}"))
             tarotSpreads=readTarotSpreads(settings)
+            readerAppearance=readReaderAppearance(settings.optJSONObject("readerAppearance"))
             insightData=settings.optJSONArray("insightData")?.let {a -> (0 until a.length()).map {a.getString(it)}.toSet().intersect(insightSources.toSet())} ?: emptySet()
             insightDays=settings.optInt("insightDays",90).takeIf {it in listOf(30,90,365)} ?: 90
             soundtracks=readSoundtracks(settings)
@@ -397,7 +404,7 @@ class AppStore(context: Context) {
         saveJournal()
     }
 
-    private fun saveSettings() = secure.put("settings", JSONObject().put("tarotSpreads",tarotSpreadsJson(tarotSpreads)).put("darkTheme", darkTheme).put("themeName",themeName).put("typeStyle",typeStyle).put("hemisphere", hemisphere).put("safetyPlan", safetyPlan).put("mentalProfile", mentalProfile).put("notebookCovers",JSONObject(notebookCovers)).put("greetingName",greetingName).put("homeSections",JSONArray(homeSections.toList())).put("daySections",JSONArray(daySections.toList())).put("soundtracks",JSONObject(soundtracks)).put("insightData",JSONArray(insightData.toList())).put("insightDays",insightDays)
+    private fun saveSettings() = secure.put("settings", JSONObject().put("tarotSpreads",tarotSpreadsJson(tarotSpreads)).put("readerAppearance",readerAppearance.toJson()).put("darkTheme", darkTheme).put("themeName",themeName).put("typeStyle",typeStyle).put("hemisphere", hemisphere).put("safetyPlan", safetyPlan).put("mentalProfile", mentalProfile).put("notebookCovers",JSONObject(notebookCovers)).put("greetingName",greetingName).put("homeSections",JSONArray(homeSections.toList())).put("daySections",JSONArray(daySections.toList())).put("soundtracks",JSONObject(soundtracks)).put("insightData",JSONArray(insightData.toList())).put("insightDays",insightDays)
         .put("cyclePreferences", JSONObject().put("length", cyclePreferences.length).put("periodLength", cyclePreferences.periodLength)
             .put("lutealLength", cyclePreferences.lutealLength).put("pmsDays", cyclePreferences.pmsDays)
             .put("mode", cyclePreferences.mode).put("contraception", cyclePreferences.contraception).put("useHistory", cyclePreferences.useHistory)
