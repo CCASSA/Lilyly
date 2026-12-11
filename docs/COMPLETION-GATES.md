@@ -2,7 +2,7 @@
 
 # Lilyly completion gates
 
-This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.40.
+This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone APK verifies only its stated scope. The full application is not complete. The latest verified baseline in this record is 0.44.
 
 ## Current gaps to close
 
@@ -13,7 +13,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 | Medication | Scheduled/PRN records, weekday schedules, private reminders, manual refill tracking | Schedules beyond weekday patterns, inventory depth, medication correlations and physical-device reminder reliability |
 | Creative journal | Notebooks, covers, templates, movable elements, photos, ink, context and legacy music cards, reading-copy PDFs and single-canvas PNG export | Richer decorations and composition tools, large-canvas performance and multi-page composition export and further handwriting/stylus polish |
 | Tarot and witchcraft | Visual deck, personal spreads, reading history, journal links, ritual records | Richer original/licensed card art, freeform/larger spreads, expanded reviewed references and personal correspondences |
-| Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, and daily threads | Richer EPUB rendering, exact inline highlights, larger-library/performance checks and reading insights |
+| Reading Nook | Themed shelves, EPUB/PDF import, saved passages, dated session and book filters, daily threads, basic EPUB emphasis and exact-word highlighting | Richer EPUB layout, larger-library/performance checks and reading insights |
 | Moon | Browsable local lunar calendar, upcoming estimates, moon pages, day threads and seasonal dates | Ephemeris accuracy review, broader accessibility and physical-device validation |
 | Sleep and insights | Persistent sleep/dream entries, recurring tags, opt-in rest and cycle-phase comparisons | Broader symptom/medication/pain/energy analysis, coverage controls and expanded inspectable evidence |
 | Music | Existing page music memories retained as plain notes | Spotify removed by owner decision; no Spotify account/domain setup is required |
@@ -28,6 +28,7 @@ This is a delivery checklist, not a reduction of PRODUCT-ROADMAP.md. A milestone
 - [0.39](https://github.com/CCASSA/Lilyly/actions/runs/48695442400): PNG export of the in-app scrapbook canvas including local photos; 42 Android journeys.
 - [0.40](https://github.com/CCASSA/Lilyly/actions/runs/48697499448): weekday medication schedule recording, notification timing rules and retention of existing dose logs; 43 Android journeys.
 - [0.43](https://github.com/CCASSA/Lilyly/actions/runs/48702369241): formatted EPUB text and exact-word highlighting with persisted selections.
+- [0.44](https://github.com/CCASSA/Lilyly/actions/runs/48704579672): encrypted recovery of 771 synthetic records, photos and books, with partial attachment rollback; 45 Android journeys.
 
 These same-key preview APKs are not a Play release. CI verifies an in-place debug upgrade from a legacy build and encrypted backup restoration; it does not establish Samsung or Play signing certification.
 

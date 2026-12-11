@@ -1,6 +1,9 @@
 package com.lilyly.app
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalTime
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -26,6 +30,9 @@ fun TherapyTab(store:AppStore,onJournal:(JournalEntry)->Unit) {
     var goalsOpen by rememberSaveable {mutableStateOf(false)}
     var linkingGoals by rememberSaveable {mutableStateOf(false)}
     var query by rememberSaveable {mutableStateOf("")}
+    var calendarNoteId by rememberSaveable {mutableStateOf<String?>(null)}
+    var calendarMessage by rememberSaveable {mutableStateOf("")}
+    val upcoming = nextTherapyAppointment(store.therapyNotes)
     val sessions=store.therapyNotes.filter {
         (filter!="Practice to revisit" || (it.homework.isNotBlank() && !it.homeworkDone)) &&
         (query.isBlank() || listOf(it.title,it.date,it.before,it.after,it.homework,it.goals,it.questions).any {text -> text.contains(query,true)})
@@ -41,6 +48,16 @@ fun TherapyTab(store:AppStore,onJournal:(JournalEntry)->Unit) {
             TextButton(onClick={draft=TherapyNote().toJson().toString();section="Before"}) {Text("Prepare a session")}
             TextButton(onClick={goalsOpen=true}) {Text("My growing things")}
             BotanicalDivider()
+        }
+        upcoming?.let { next ->
+            item {
+                Text("Upcoming appointment",style=MaterialTheme.typography.titleLarge)
+                Text(appointmentDisplay(next))
+                TextButton(onClick={draft=next.toJson().toString();section="Practice"}) {Text("Edit appointment")}
+                TextButton(onClick={calendarMessage="";calendarNoteId=next.id}) {Text("Open calendar draft")}
+                if(calendarMessage.isNotBlank()) Text(calendarMessage,style=MaterialTheme.typography.bodySmall)
+                HorizontalDivider()
+            }
         }
         item {
             OutlinedTextField(query,{query=it},label={Text("Find a thought or session")},modifier=Modifier.fillMaxWidth())
@@ -60,7 +77,7 @@ fun TherapyTab(store:AppStore,onJournal:(JournalEntry)->Unit) {
                         Column(Modifier.weight(1f)) {Text(if(note.homeworkDone) "Practice explored" else "Practice to revisit",style=MaterialTheme.typography.labelLarge);Text(note.homework,maxLines=4)}
                     }
                 }
-                if(note.nextAppointment.isNotBlank())Text("Next appointment · ${note.nextAppointment}",style=MaterialTheme.typography.bodySmall)
+                if(note.nextAppointment.isNotBlank())Text("Next appointment · ${appointmentDisplay(note)}",style=MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick={draft=note.toJson().toString();section="After"}) {Text("Open session")}
                     TextButton(onClick={onJournal(store.journalTherapy(note))}) {Text(if(store.journalEntries.any {it.id==note.journalId}) "Open linked page" else "Make a journal page")}
@@ -68,6 +85,21 @@ fun TherapyTab(store:AppStore,onJournal:(JournalEntry)->Unit) {
                 HorizontalDivider()
             }
         }
+    }
+    calendarNoteId?.let { id ->
+        val note = store.therapyNotes.firstOrNull { it.id == id }
+        if (note != null) AlertDialog(
+            onDismissRequest={calendarNoteId=null},title={Text("Open a calendar draft?")},
+            text={Text("Your calendar gets the date and time and the title “Appointment,” not your therapy notes. Nothing is saved until you save it there. Check whether the calendar you choose is shared.")},
+            confirmButton={TextButton(onClick={
+                calendarNoteId=null
+                val intent=therapyCalendarDraft(note)
+                if(intent != null) try { context.startActivity(intent) }
+                catch (_: ActivityNotFoundException) {calendarMessage="No calendar app could open this draft. Your appointment is still in Lilyly."}
+                catch (_: SecurityException) {calendarMessage="Your calendar couldn't open the draft. Your appointment is still in Lilyly."}
+            }) {Text("Continue to calendar")}},
+            dismissButton={TextButton(onClick={calendarNoteId=null}) {Text("Keep in Lilyly")}}
+        )
     }
     draft?.let {raw ->
         val note=TherapyNote.fromJson(JSONObject(raw))
@@ -90,8 +122,17 @@ fun TherapyTab(store:AppStore,onJournal:(JournalEntry)->Unit) {
                         OutlinedTextField(note.homework,{change(note.copy(homework=it))},label={Text("Homework or something to try")},minLines=3)
                         Row {Checkbox(note.homeworkDone,{change(note.copy(homeworkDone=it))});Text("I've explored this practice")}
                         TextButton(onClick={val d=runCatching {LocalDate.parse(note.nextAppointment)}.getOrDefault(LocalDate.now());DatePickerDialog(context,{_,y,m,day ->change(note.copy(nextAppointment=LocalDate.of(y,m+1,day).toString()))},d.year,d.monthValue-1,d.dayOfMonth).show()}) {Text(if(note.nextAppointment.isBlank()) "Choose next appointment date" else "Next · ${note.nextAppointment}")}
-                        if(note.nextAppointment.isNotBlank())TextButton(onClick={change(note.copy(nextAppointment=""))}) {Text("Clear appointment date")}
-                        Text("Appointment dates are notes here, not calendar reminders.",style=MaterialTheme.typography.bodySmall)
+                        if(note.nextAppointment.isNotBlank()) {
+                            TextButton(onClick={
+                                val initial = appointmentTime(note) ?: LocalTime.of(9,0)
+                                TimePickerDialog(context,{_,hour,minute ->
+                                    change(note.copy(nextAppointmentTime=LocalTime.of(hour,minute).toString()))
+                                },initial.hour,initial.minute,DateFormat.is24HourFormat(context)).show()
+                            }) {Text(appointmentTime(note)?.let {"Time · $it"} ?: "Add appointment time")}
+                            if(note.nextAppointmentTime.isNotBlank())TextButton(onClick={change(note.copy(nextAppointmentTime=""))}) {Text("Keep date only")}
+                            TextButton(onClick={change(note.copy(nextAppointment="",nextAppointmentTime=""))}) {Text("Clear appointment date")}
+                        }
+                        Text("Lilyly doesn’t set reminders here. To use your calendar’s reminders, open a calendar draft after saving.",style=MaterialTheme.typography.bodySmall)
                     }
                 }
                 if(store.therapyGoals.isNotEmpty()) {

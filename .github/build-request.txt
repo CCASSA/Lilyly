@@ -1,1 +1,1 @@
-0.44 deliberate validation: larger recovery fixtures and attachment install rollback
+0.45 deliberate validation: private therapy appointment planning and neutral calendar drafts
