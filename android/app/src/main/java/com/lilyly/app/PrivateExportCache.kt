@@ -9,8 +9,8 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
 private const val dayMillis=24L*60*60*1000
-private val backupStage = Regex("(backup|restore)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-private val exportStage = Regex("""(reading-selection-[0-9]+\.json|reading-copy-[0-9]+\.pdf|reading-image-[0-9]+\.tmp|inspiration-[0-9]+\.image)""")
+private val backupStage = Regex("(backup|restore|scrapbook-stage)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+private val exportStage = Regex("""(reading-selection-[0-9]+\.json|reading-copy-[0-9]+\.pdf|visual-scrapbook-[0-9]+\.pdf|reading-image-[0-9]+\.tmp|inspiration-[0-9]+\.image)""")
 
 /** Sweep only files made by these flows, never records or media in filesDir. */
 internal fun clearStaleExportCache(cache: File, now: Long = System.currentTimeMillis()) {

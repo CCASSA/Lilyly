@@ -133,74 +133,12 @@ internal fun ScrapbookCanvas(entry: JournalEntry, onChange: (JournalEntry) -> Un
         }
         TextButton(onClick={layersOpen=true}) {Text("Manage layers")}
         Text("Drag an element to move it, or use Manage layers. Select it to edit, resize or turn it.", style = MaterialTheme.typography.bodySmall)
-        val night = entry.paper == "Midnight"
-        val paperColor = if (night) Color(0xFF222032) else if (entry.paper == "Botanical") Color(0xFFE3E5D5) else Color(0xFFF0E5D1)
-        val ink = if (night) Color(0xFFE8DABF) else Color(0xFF3C3035)
         val captureModifier = if (captureCanvas) Modifier.drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
         } else Modifier
-        BoxWithConstraints(Modifier.fillMaxWidth().height(500.dp).testTag("scrapbook-art")
-            .then(captureModifier).clipToBounds().background(paperColor, RoundedCornerShape(6.dp))
-            .border(1.dp, Gold.copy(alpha = .6f), RoundedCornerShape(6.dp))) {
-            val density = LocalDensity.current
-            val widthPx = with(density) { maxWidth.toPx() }
-            val heightPx = with(density) { maxHeight.toPx() }
-            val pageWidth = maxWidth
-            Canvas(Modifier.fillMaxSize()) {
-                // Restrained paper flecks and ruled/ornamental margins, all original vector geometry.
-                for (i in 0..180) {
-                    val x = ((i * 73) % 997) / 997f * size.width
-                    val y = ((i * 139) % 991) / 991f * size.height
-                    drawCircle(ink.copy(alpha = .055f), 1f, Offset(x, y))
-                }
-                drawLine(ink.copy(alpha = .18f), Offset(18.dp.toPx(), 20.dp.toPx()), Offset(18.dp.toPx(), size.height - 20.dp.toPx()), 1f)
-                if (entry.paper == "Lined") for (i in 2..17) drawLine(ink.copy(alpha = .13f), Offset(25.dp.toPx(), i * 27.dp.toPx()), Offset(size.width - 15.dp.toPx(), i * 27.dp.toPx()), 1f)
-            }
-            Column(Modifier.padding(30.dp)) {
-                Text("❦", color = ink.copy(alpha = .65f), fontSize = 26.sp)
-                Text(entry.title.ifBlank { "An unwritten page" }, color = ink, fontFamily = FontFamily.Serif, fontSize = 24.sp)
-                if (entry.body.isNotBlank() && pieces.none { it.kind == "tarot" }) Text(entry.body, color = ink, fontFamily = FontFamily.Serif, fontSize = 16.sp, maxLines = 10, modifier = Modifier.padding(top = 12.dp))
-                if (entry.imageUri.isNotBlank()) AsyncImage(entry.imageUri, "Existing journal photograph", Modifier.fillMaxWidth().height(160.dp).padding(top = 12.dp),
-                    contentScale = ContentScale.Fit, onLoading = { loadedImages.remove("legacy-${entry.imageUri}") },
-                    onSuccess = { loadedImages["legacy-${entry.imageUri}"] = true }, onError = { loadedImages["legacy-${entry.imageUri}"] = false })
-            }
-            pieces.forEach { piece -> key(piece.id) {
-                val current by rememberUpdatedState(piece)
-                Box(Modifier.offset { IntOffset((piece.x * widthPx).roundToInt(), (piece.y * heightPx).roundToInt()) }
-                    .width(pageWidth * piece.width)
-                    .graphicsLayer { rotationZ = piece.rotation }
-                    .border(if (selectedId == piece.id) 1.dp else 0.dp, if (selectedId == piece.id) Color(0xFF846047) else Color.Transparent, RoundedCornerShape(4.dp))
-                    .pointerInput(piece.id, widthPx, heightPx) {
-                        detectDragGestures(onDragStart = { selectedId = piece.id }, onDrag = { change, drag ->
-                            change.consume()
-                            update(current.copy(x = (current.x + drag.x / widthPx).coerceIn(0f, (1f - current.width).coerceAtLeast(0f)), y = (current.y + drag.y / heightPx).coerceIn(0f, .85f)))
-                        })
-                    }) {
-                    androidx.compose.foundation.text.selection.DisableSelection {
-                        TextButton(onClick = { selectedId = piece.id }, contentPadding = PaddingValues(6.dp)) {
-                            when (piece.kind) {
-                                "tarot" -> {
-                                    val draw = runCatching { JSONObject(piece.content) }.getOrNull()
-                                    val card = tarotDeck.firstOrNull { it.name == draw?.optString("name") }
-                                    Column { Text(draw?.optString("position").orEmpty(),color=ink,style=MaterialTheme.typography.labelSmall); TarotFace(card,Modifier.fillMaxWidth(),draw?.optBoolean("reversed") ?: false) }
-                                }
-                                "ink" -> {
-                                    val inkDoc=remember(piece.content){readInk(piece.content)}
-                                    InkArtwork(piece.content,Modifier.fillMaxWidth().aspectRatio(if(inkDoc.width>0 && inkDoc.height>0)inkDoc.width/inkDoc.height else .8f))
-                                }
-                                "photo" -> AsyncImage(piece.content, "Scrapbook photograph",
-                                    Modifier.fillMaxWidth().height(150.dp).background(Color(0xFFF8F0E3)).padding(7.dp),
-                                    contentScale = ContentScale.Fit, onLoading = { loadedImages.remove("piece-${piece.id}-${piece.content}") },
-                                    onSuccess = { loadedImages["piece-${piece.id}-${piece.content}"] = true }, onError = { loadedImages["piece-${piece.id}-${piece.content}"] = false })
-                                "sticker" -> Text(piece.content, color = ink, fontFamily = FontFamily.Serif, fontSize = (piece.width * 85).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                                else -> Text(piece.content, color = ink, fontFamily = FontFamily.Serif, fontSize = 17.sp, modifier = Modifier.fillMaxWidth())
-                            }
-                        }
-                    }
-                }
-            } }
-        }
+        ScrapbookArtwork(entry,pieces,captureModifier,selectedId,onSelect={selectedId=it},onMove={update(it)},
+            onPhotoState={key,ready -> if(ready==null)loadedImages.remove(key) else loadedImages[key]=ready})
         TextButton(enabled = imagesReady && !savingImage && pendingImage == null, onClick = {
             selectedId = null
             captureCanvas = true
@@ -262,4 +200,81 @@ internal fun ScrapbookCanvas(entry: JournalEntry, onChange: (JournalEntry) -> Un
         },
         dismissButton = { TextButton(onClick = { exportReview = false; captureCanvas = false }) { Text("Keep private") } }
     )
+}
+
+
+@Composable
+internal fun ScrapbookArtwork(
+    entry: JournalEntry,
+    pieces: List<PagePiece>,
+    decoration: Modifier = Modifier,
+    selectedId: String? = null,
+    onSelect: (String) -> Unit = {},
+    onMove: ((PagePiece) -> Unit)? = null,
+    onPhotoState: (String, Boolean?) -> Unit
+) {
+    val night = entry.paper == "Midnight"
+    val paperColor = if (night) Color(0xFF222032) else if (entry.paper == "Botanical") Color(0xFFE3E5D5) else Color(0xFFF0E5D1)
+    val ink = if (night) Color(0xFFE8DABF) else Color(0xFF3C3035)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(500.dp).testTag("scrapbook-art")
+        .then(decoration).clipToBounds().background(paperColor, RoundedCornerShape(6.dp))
+        .border(1.dp, Gold.copy(alpha = .6f), RoundedCornerShape(6.dp))) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val pageWidth = maxWidth
+        Canvas(Modifier.fillMaxSize()) {
+            // Restrained paper flecks and ruled/ornamental margins, all original vector geometry.
+            for (i in 0..180) {
+                val x = ((i * 73) % 997) / 997f * size.width
+                val y = ((i * 139) % 991) / 991f * size.height
+                drawCircle(ink.copy(alpha = .055f), 1f, Offset(x, y))
+            }
+            drawLine(ink.copy(alpha = .18f), Offset(18.dp.toPx(), 20.dp.toPx()), Offset(18.dp.toPx(), size.height - 20.dp.toPx()), 1f)
+            if (entry.paper == "Lined") for (i in 2..17) drawLine(ink.copy(alpha = .13f), Offset(25.dp.toPx(), i * 27.dp.toPx()), Offset(size.width - 15.dp.toPx(), i * 27.dp.toPx()), 1f)
+        }
+        Column(Modifier.padding(30.dp)) {
+            Text("❦", color = ink.copy(alpha = .65f), fontSize = 26.sp)
+            Text(entry.title.ifBlank { "An unwritten page" }, color = ink, fontFamily = FontFamily.Serif, fontSize = 24.sp)
+            if (entry.body.isNotBlank() && pieces.none { it.kind == "tarot" }) Text(entry.body, color = ink, fontFamily = FontFamily.Serif, fontSize = 16.sp, maxLines = 10, modifier = Modifier.padding(top = 12.dp))
+            if (entry.imageUri.isNotBlank()) AsyncImage(entry.imageUri, "Existing journal photograph", Modifier.fillMaxWidth().height(160.dp).padding(top = 12.dp),
+                contentScale = ContentScale.Fit, onLoading = { onPhotoState("legacy-${entry.imageUri}",null) },
+                onSuccess = { onPhotoState("legacy-${entry.imageUri}",true) }, onError = { onPhotoState("legacy-${entry.imageUri}",false) })
+        }
+        pieces.forEach { piece -> key(piece.id) {
+            val current by rememberUpdatedState(piece)
+            Box(Modifier.offset { IntOffset((piece.x * widthPx).roundToInt(), (piece.y * heightPx).roundToInt()) }
+                .width(pageWidth * piece.width)
+                .graphicsLayer { rotationZ = piece.rotation }
+                .border(if (selectedId == piece.id) 1.dp else 0.dp, if (selectedId == piece.id) Color(0xFF846047) else Color.Transparent, RoundedCornerShape(4.dp))
+                .then(if (onMove == null) Modifier else Modifier.pointerInput(piece.id, widthPx, heightPx) {
+                    detectDragGestures(onDragStart = { onSelect(piece.id) }, onDrag = { change, drag ->
+                        change.consume()
+                        onMove(current.copy(x = (current.x + drag.x / widthPx).coerceIn(0f, (1f - current.width).coerceAtLeast(0f)), y = (current.y + drag.y / heightPx).coerceIn(0f, .85f)))
+                    })
+                })) {
+                androidx.compose.foundation.text.selection.DisableSelection {
+                    TextButton(onClick = { onSelect(piece.id) }, contentPadding = PaddingValues(6.dp)) {
+                        when (piece.kind) {
+                            "tarot" -> {
+                                val draw = runCatching { JSONObject(piece.content) }.getOrNull()
+                                val card = tarotDeck.firstOrNull { it.name == draw?.optString("name") }
+                                Column { Text(draw?.optString("position").orEmpty(),color=ink,style=MaterialTheme.typography.labelSmall); TarotFace(card,Modifier.fillMaxWidth(),draw?.optBoolean("reversed") ?: false) }
+                            }
+                            "ink" -> {
+                                val inkDoc=remember(piece.content){readInk(piece.content)}
+                                InkArtwork(piece.content,Modifier.fillMaxWidth().aspectRatio(if(inkDoc.width>0 && inkDoc.height>0)inkDoc.width/inkDoc.height else .8f))
+                            }
+                            "photo" -> AsyncImage(piece.content, "Scrapbook photograph",
+                                Modifier.fillMaxWidth().height(150.dp).background(Color(0xFFF8F0E3)).padding(7.dp),
+                                contentScale = ContentScale.Fit, onLoading = { onPhotoState("piece-${piece.id}-${piece.content}",null) },
+                                onSuccess = { onPhotoState("piece-${piece.id}-${piece.content}",true) }, onError = { onPhotoState("piece-${piece.id}-${piece.content}",false) })
+                            "sticker" -> Text(piece.content, color = ink, fontFamily = FontFamily.Serif, fontSize = (piece.width * 85).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            else -> Text(piece.content, color = ink, fontFamily = FontFamily.Serif, fontSize = 17.sp, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        } }
+    }
 }

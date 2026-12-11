@@ -97,6 +97,7 @@ fun JournalListScreen(
                     NotebookShelf(store,section,notebook,{notebook=it})
                     TextButton(onClick={chooseTemplate=true}) { Text("Create from a template") }
                     ReadingCopyButton(entries,notebook.ifBlank {section})
+                    VisualScrapbookExport(entries)
                     Text("Pages to return to", style = MaterialTheme.typography.headlineMedium)
                     OutlinedTextField(search, { search = it }, label = { Text("Search pages & tags") }, modifier = Modifier.fillMaxWidth())
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
