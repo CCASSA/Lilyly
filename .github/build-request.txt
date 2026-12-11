@@ -1,1 +1,1 @@
-0.39 deliberate validation: export the rendered scrapbook canvas PNG after a private destination confirmation
+0.40 deliberate validation: prescribed weekdays, preserved dose history and matching private reminders

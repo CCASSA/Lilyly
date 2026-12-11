@@ -21,7 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import java.time.LocalDateTime
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -36,7 +39,7 @@ fun MedicationTab(store:AppStore) {
     var message by remember {mutableStateOf("")}
     var delete by remember {mutableStateOf<MedicationLog?>(null)}
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {granted ->
-        message=if(granted) "Notifications allowed. Turn on reminders for each daily medication you want to hear about." else "Notifications are off. You can allow them in Android notification settings."
+        message=if(granted) "Notifications allowed. Turn on reminders for each scheduled medication you want to hear about." else "Notifications are off. You can allow them in Android notification settings."
         MedicationReminders.schedule(context,store.medications,store.medicationLogs)
     }
     LazyColumn(Modifier.testTag("medication-cabinet"),verticalArrangement=Arrangement.spacedBy(14.dp),contentPadding=PaddingValues(bottom=30.dp)) {
@@ -58,19 +61,34 @@ fun MedicationTab(store:AppStore) {
                 Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {Text(med.name,style=MaterialTheme.typography.titleLarge);Text(med.dose,style=MaterialTheme.typography.bodyMedium)}
-                        TextButton(onClick={editing=med.toJson().toString()}) {Text("Edit")}
+                        TextButton(onClick={editing=med.toJson().toString()},modifier=Modifier.testTag("edit-medication-${med.id}")) {Text("Edit")}
                     }
                     if(!med.active) Text("Archived · history kept")
                     else if(med.asNeeded) TextButton(onClick={entry=MedicationLog(medicationId=med.id,dateTime=LocalDate.parse(day).atTime(java.time.LocalTime.now()).toString(),status="PRN").toJson().toString()}) {Text("Record as needed")}
-                    else medicationTimes(med.time).forEach {time ->
-                        val at=LocalDate.parse(day).atTime(time).toString()
-                        val log=store.medicationLogs.firstOrNull {it.medicationId==med.id && it.scheduledFor==at}
-                        TextButton(onClick={entry=(log ?: MedicationLog(medicationId=med.id,scheduledFor=at,dateTime=LocalDate.parse(day).atTime(java.time.LocalTime.now()).toString())).toJson().toString()}) {Text("$time · ${log?.status ?: "Not recorded"}")}
+                    else {
+                        val selectedDay = LocalDate.parse(day)
+                        val scheduled = medicationTimesOn(med, selectedDay)
+                        val logged = store.medicationLogs.filter { it.medicationId == med.id }
+                            .mapNotNull { log -> runCatching { LocalDateTime.parse(log.scheduledFor) }.getOrNull()
+                                ?.takeIf { it.toLocalDate() == selectedDay }?.let { it.toLocalTime() to log } }.toMap()
+                        val allTimes = (scheduled + logged.keys).distinct().sorted()
+                        if (scheduled.isEmpty()) Text(
+                            if (med.scheduleDays.isEmpty() || medicationTimes(med.time).isEmpty()) "Edit to add valid schedule days and times."
+                            else "No schedule recorded for this weekday.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        allTimes.forEach { time ->
+                            val at = selectedDay.atTime(time).toString()
+                            val log = logged[time]
+                            TextButton(onClick = {
+                                entry = (log ?: MedicationLog(medicationId=med.id, scheduledFor=at,
+                                    dateTime=selectedDay.atTime(java.time.LocalTime.now()).toString())).toJson().toString()
+                            }) { Text("$time · ${log?.status ?: "Not recorded"}") }
+                        }
                     }
-                    if(med.active && !med.asNeeded && medicationTimes(med.time).isEmpty()) Text("Edit to add a valid daily time.")
                     if(med.remaining>=0) Text("${med.remaining} doses left · manually counted${if(med.remaining<=med.refillAt) " · refill check" else ""}",color=MaterialTheme.colorScheme.primary)
                     if(med.reason.isNotBlank()) Text(med.reason,style=MaterialTheme.typography.bodySmall)
-                    if(med.reminders && med.active && !med.asNeeded) Text("Approximate daily reminders requested",style=MaterialTheme.typography.bodySmall)
+                    if(med.reminders && med.active && !med.asNeeded) Text("Approximate reminders · ${medicationDaysLabel(med.scheduleDays)}",style=MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
                 }
             }
@@ -103,20 +121,35 @@ fun MedicationTab(store:AppStore) {
         fun change(value:Medication) {editing=value.toJson().toString()}
         var count by rememberSaveable(med.id) {mutableStateOf(if(med.remaining<0) "" else med.remaining.toString())}
         var threshold by rememberSaveable(med.id) {mutableStateOf(med.refillAt.toString())}
+        var showDays by rememberSaveable(med.id) { mutableStateOf(false) }
         AlertDialog(onDismissRequest={editing=null},title={Text("Your medication")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(med.name,{change(med.copy(name=it))},label={Text("Medication name")})
             OutlinedTextField(med.dose,{change(med.copy(dose=it))},label={Text("Prescribed dose · your words")})
             Row {Checkbox(med.asNeeded,{change(med.copy(asNeeded=it))});Text("As needed (PRN)")}
             if(!med.asNeeded) {
-                OutlinedTextField(med.time,{change(med.copy(time=it))},label={Text("Daily times · 08:00, 20:00")},isError=!validMedicationTimes(med.time))
-                Row {Checkbox(med.reminders,{change(med.copy(reminders=it))});Text("Request daily reminders")}
+                TextButton(onClick = { showDays = !showDays }) { Text("Schedule days · ${medicationDaysLabel(med.scheduleDays)}") }
+                if (showDays) {
+                    Text("Use the days you were given, not a schedule suggested by Lilyly.", style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DayOfWeek.values().forEach { weekday ->
+                            FilterChip(weekday.value in med.scheduleDays, {
+                                val dayNumber = weekday.value
+                                change(med.copy(scheduleDays = if (dayNumber in med.scheduleDays) med.scheduleDays - dayNumber else med.scheduleDays + dayNumber))
+                            }, label = { Text(weekday.getDisplayName(TextStyle.FULL, Locale.ENGLISH)) })
+                        }
+                    }
+                    TextButton(onClick = { change(med.copy(scheduleDays = allMedicationDays)) }) { Text("Select every day") }
+                    if (med.scheduleDays.isEmpty()) Text("Select at least one weekday.", color = MaterialTheme.colorScheme.error)
+                }
+                OutlinedTextField(med.time,{change(med.copy(time=it))},label={Text("Times on scheduled days · 08:00, 20:00")},isError=!validMedicationTimes(med.time))
+                Row {Checkbox(med.reminders,{change(med.copy(reminders=it))});Text("Request reminders")}
             }
             OutlinedTextField(count,{count=it},label={Text("Doses left · optional manual count")})
             OutlinedTextField(threshold,{threshold=it},label={Text("Refill check at this count")})
             Text("Update the count after taking or refilling. Lilyly does not infer quantities from your prescribed dose.",style=MaterialTheme.typography.bodySmall)
             OutlinedTextField(med.reason,{change(med.copy(reason=it))},label={Text("Notes")})
             Row {Checkbox(med.active,{change(med.copy(active=it))});Text("Active · uncheck to archive")}
-        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || validMedicationTimes(med.time)) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={store.addMedication(med.copy(name=med.name.trim(),remaining=count.toIntOrNull() ?: -1,refillAt=threshold.toInt()));editing=null}) {Text("Save medication")}},dismissButton={TextButton(onClick={editing=null}) {Text("Cancel")}})
+        }},confirmButton={TextButton(enabled=med.name.isNotBlank() && (med.asNeeded || (med.scheduleDays.isNotEmpty() && validMedicationTimes(med.time))) && (count.isBlank() || (count.toIntOrNull() ?: -1) in 0..100000) && (threshold.toIntOrNull() ?: -1) in 0..100000,onClick={store.addMedication(med.copy(name=med.name.trim(),remaining=count.toIntOrNull() ?: -1,refillAt=threshold.toInt()));editing=null}) {Text("Save medication")}},dismissButton={TextButton(onClick={editing=null}) {Text("Cancel")}})
     }
     entry?.let {raw ->
         val log=MedicationLog.fromJson(org.json.JSONObject(raw))

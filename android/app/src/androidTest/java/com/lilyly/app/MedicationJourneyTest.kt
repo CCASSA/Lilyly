@@ -42,6 +42,33 @@ class MedicationJourneyTest {
         val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         File(rule.activity.filesDir,"medication.png").outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)};bitmap.recycle()
     }
+    @Test fun changingScheduleWeekdaysKeepsExistingDoseHistory() {
+        val today = LocalDate.now()
+        val at = today.atTime(7, 37).toString()
+        rule.runOnUiThread {
+            val store = AppStore(rule.activity)
+            val med = Medication(id="weekday-fixture",name="Weekday test entry",time="07:37,09:41")
+            store.addMedication(med)
+            store.addMedicationLog(MedicationLog(medicationId=med.id,scheduledFor=at,status="Taken"))
+            rule.activity.setContent { LilylyTheme(true) { MedicationTab(store) } }
+        }
+        val cabinet = rule.onNodeWithTag("medication-cabinet")
+        cabinet.performScrollToNode(hasText("Weekday test entry"))
+        // Identify the edit action within this medication rather than another fixture's card.
+        rule.onNodeWithTag("edit-medication-weekday-fixture").performClick()
+        rule.onNodeWithText("Schedule days · Every day").performScrollTo().performClick()
+        val weekday = today.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        rule.onNodeWithText(weekday).performScrollTo().performClick()
+        rule.onNodeWithText("Save medication").performClick()
+        cabinet.performScrollToNode(hasText("07:37 · Taken"))
+        rule.onNodeWithText("07:37 · Taken").assertIsDisplayed()
+        rule.onNodeWithText("09:41 · Not recorded").assertDoesNotExist()
+        rule.runOnIdle {
+            val store = AppStore(rule.activity)
+            assertFalse(today.dayOfWeek.value in store.medications.single { it.id == "weekday-fixture" }.scheduleDays)
+            assertEquals("Taken",store.medicationLogs.single {it.medicationId=="weekday-fixture" && it.scheduledFor==at}.status)
+        }
+    }
     @Test fun reminderPostsPrivateGenericNotificationWithoutLoggingADose() {
         val context=rule.activity
         val automation=InstrumentationRegistry.getInstrumentation().uiAutomation

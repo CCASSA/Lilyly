@@ -187,11 +187,15 @@ data class Medication(
     var asNeeded: Boolean = false,
     var reminders: Boolean = false,
     var remaining: Int = -1,
-    var refillAt: Int = 5
+    var refillAt: Int = 5,
+    val scheduleDays: Set<Int> = allMedicationDays
 ) {
-    fun toJson() = JSONObject().put("id", id).put("name", name).put("dose", dose).put("time", time).put("reason", reason).put("active", active).put("asNeeded",asNeeded).put("reminders",reminders).put("remaining",remaining).put("refillAt",refillAt)
+    fun toJson() = JSONObject().put("id", id).put("name", name).put("dose", dose).put("time", time).put("reason", reason).put("active", active).put("asNeeded",asNeeded).put("reminders",reminders).put("remaining",remaining).put("refillAt",refillAt).put("scheduleDays", JSONArray(scheduleDays.sorted()))
     companion object {
-        fun fromJson(o: JSONObject) = Medication(o.optString("id", UUID.randomUUID().toString()), o.optString("name"), o.optString("dose"), o.optString("time", "08:00"), o.optString("reason"), o.optBoolean("active", true),o.optBoolean("asNeeded"),o.optBoolean("reminders"),o.optInt("remaining",-1),o.optInt("refillAt",5))
+        fun fromJson(o: JSONObject) = Medication(o.optString("id", UUID.randomUUID().toString()), o.optString("name"), o.optString("dose"), o.optString("time", "08:00"), o.optString("reason"), o.optBoolean("active", true),o.optBoolean("asNeeded"),o.optBoolean("reminders"),o.optInt("remaining",-1),o.optInt("refillAt",5),
+            if (!o.has("scheduleDays")) allMedicationDays else o.optJSONArray("scheduleDays")?.let { a ->
+                (0 until a.length()).map { a.optInt(it, 0) }.filter { it in allMedicationDays }.toSet()
+            } ?: emptySet())
     }
 }
 
