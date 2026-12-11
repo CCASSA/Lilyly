@@ -1,1 +1,1 @@
-0.70 deliberate validation: private searchable personal correspondences book and topic starters
+0.71 deliberate validation: day-specific pregnancy symptom shortcuts and large text access

@@ -9,7 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -27,37 +30,50 @@ data class PregnancyDayNote(val observations: String = "", val questions: String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PregnancyNotebook(store: AppStore, today: LocalDate, onSymptoms: () -> Unit, onClose: () -> Unit) {
+internal fun PregnancyNotebook(store: AppStore, today: LocalDate, onSymptoms: (LocalDate) -> Unit, onClose: () -> Unit) {
     val context=LocalContext.current
     var editingDay by rememberSaveable {mutableStateOf<String?>(null)}
     val dated=store.cycleLogs.filter {it.pregnancyNote.hasText()}.sortedByDescending {it.date}
     ModalBottomSheet(onDismissRequest=onClose,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxHeight(.9f).padding(horizontal=20.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Text("Pregnancy notebook",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall)
-                TextButton(onClick=onClose) {Text("Close notebook")}
-            }
-            Text("Private dated notes in your Lilyly records. Nothing is sent to a calendar or a care team.",style=MaterialTheme.typography.bodySmall)
-            if(store.cyclePreferences.mode=="Pregnancy") {
-                store.cyclePreferences.visibleDueDate()?.let {Text("Due date you saved · $it",style=MaterialTheme.typography.labelLarge)}
-            }
-            if(store.cyclePreferences.mode=="Pregnancy") {
-                TextButton(onClick=onSymptoms) {Text("Log pregnancy symptoms")}
-            }
-            TextButton(onClick={editingDay=today.toString()}) {Text("Write for today")}
-            TextButton(onClick={
-                DatePickerDialog(context,{_,year,month,day ->editingDay=LocalDate.of(year,month+1,day).toString()},
-                    today.year,today.monthValue-1,today.dayOfMonth).apply {datePicker.maxDate=System.currentTimeMillis()}.show()
-            }) {Text("Choose another date")}
-            LazyColumn(Modifier.weight(1f).testTag("pregnancy-notebook"),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick=onClose,modifier=Modifier.align(Alignment.End)) {Text("Close notebook")}
+            LazyColumn(
+                Modifier.weight(1f).testTag("pregnancy-notebook"),
+                contentPadding=PaddingValues(bottom=24.dp), verticalArrangement=Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text("Pregnancy notebook",Modifier.semantics {heading()},style=MaterialTheme.typography.headlineSmall)
+                    Text("Private dated notes in your Lilyly records. Nothing is sent to a calendar or a care team.",style=MaterialTheme.typography.bodySmall)
+                    if(store.cyclePreferences.mode=="Pregnancy") {
+                        store.cyclePreferences.visibleDueDate()?.let {
+                            Text("Due date you saved · $it",style=MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+                item {
+                    Column {
+                        if(store.cyclePreferences.mode=="Pregnancy") {
+                            TextButton(onClick={onSymptoms(today)}) {Text("Log pregnancy symptoms")}
+                        }
+                        TextButton(onClick={editingDay=today.toString()}) {Text("Write for today")}
+                        TextButton(onClick={
+                            DatePickerDialog(context,{_,year,month,day ->editingDay=LocalDate.of(year,month+1,day).toString()},
+                                today.year,today.monthValue-1,today.dayOfMonth).apply {datePicker.maxDate=System.currentTimeMillis()}.show()
+                        }) {Text("Choose another date")}
+                    }
+                }
                 if(dated.isEmpty()) item {Text("A place for questions, observations, or moments you want to remember. Use only the parts you want.")}
                 items(dated,key={it.id}) {log ->
-                    Text(log.date,style=MaterialTheme.typography.titleMedium)
+                    Text(log.date,Modifier.semantics {heading()},style=MaterialTheme.typography.titleMedium)
                     val note=log.pregnancyNote
                     if(note.observations.isNotBlank())Text("Observations · ${note.observations}",maxLines=2)
                     if(note.questions.isNotBlank())Text("Questions · ${note.questions}",maxLines=2)
                     if(note.memories.isNotBlank())Text("Memories · ${note.memories}",maxLines=2)
                     TextButton(onClick={editingDay=log.date}) {Text("Edit note for ${log.date}")}
+                    if(store.cyclePreferences.mode=="Pregnancy") {
+                        val date=runCatching {LocalDate.parse(log.date)}.getOrNull()?.takeIf { it <= today }
+                        if(date!=null) TextButton(onClick={onSymptoms(date)}) {Text("Log symptoms for $date")}
+                    }
                     HorizontalDivider()
                 }
             }

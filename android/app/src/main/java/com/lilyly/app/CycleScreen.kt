@@ -174,8 +174,8 @@ fun CycleScreen(store: AppStore, initialDate:String?=null) {
     if(fertilityRecords) FertilityRecordsSheet(store.cycleLogs,today,month,onEdit={date ->
         selectedText=date.toString();monthText=YearMonth.from(date).toString();fertilityRecords=false;editing=true
     },onClose={fertilityRecords=false})
-    if(pregnancyNotebook) PregnancyNotebook(store,today,onSymptoms={
-        selectedText=today.toString();monthText=YearMonth.from(today).toString()
+    if(pregnancyNotebook) PregnancyNotebook(store,today,onSymptoms={date ->
+        selectedText=date.toString();monthText=YearMonth.from(date).toString()
         pregnancyNotebook=false;openPregnancySymptoms=true;editing=true
     },onClose={pregnancyNotebook=false})
     if (editing) DailyLogSheet(store, selected, onClose = { editing = false; editMethod=false;openPregnancySymptoms=false },
