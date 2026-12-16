@@ -11,17 +11,32 @@
 
 **Title**: Lilyly
 
-**Short description**: Private cycle, wellness and journal tracking, with a little everyday magic.
+**Short description**: A private cycle tracker, journal and grimoire for the rhythms of your days.
 
 **Full description**:
 
-Lilyly is a private space for tracking your cycle, checking in with yourself and keeping a journal. Log everyday and less common symptoms, add notes, and revisit patterns in Cycle. If you choose to share a symptom history, you can create a text copy of only that symptom’s selected dates and optional intensity.
+Open Lilyly to the moon, your cycle and a place to check in. Your daily page is a starting point for noticing patterns, making a journal page or keeping a small ritual. See what you’ve recorded on a day, from sleep and mood to cycle observations.
 
-Make the space your own with notebooks, daily check-ins, sleep and dream notes, and tarot. Keep reminders and medication notes together. Lilyly doesn’t require an account. Entries are stored on your device, with an optional app lock and encrypted backup. Shared copies, documents and backups you save elsewhere are managed separately.
+In the Cycle Garden, find everyday or less common symptoms, add wording that fits you, and revisit the days you logged them. Keep separate dated notes in the Pregnancy notebook. If you want to share a record of one symptom, export an unencrypted text copy of its selected dates and optional intensity, without notes or other symptoms.
+
+Make a scrapbook with photos and words, save a passage from a book you brought into the Reading Nook, or arrange a tarot spread of your own. Use Sanctuary for check-ins and medication notes. Lilyly has no account; entries stay on your device, with optional app lock and password-encrypted backup. Copies you save or share outside the app are managed separately.
 
 Lilyly is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its cycle estimates are not a method of contraception. Seek advice from a healthcare professional for diagnosis or treatment.
 
 **Testing release notes**: This test build includes the expanded Cycle symptom library and lets you save a text copy of one symptom’s dates and optional intensity without including other entries. Test with made-up data and keep your existing preview installed.
+
+## Phone screenshots to capture
+
+These are a shot list, not finished graphics. Capture the actual 0.81 phone UI on a clean emulator or test phone, using invented records only. Use portrait 1080 × 1920, no personal content, and verify rights for all visible assets. Do not imitate another app’s visuals or imply clinical approval. See [Google Play preview asset specs](https://support.google.com/googleplay/android-developer/answer/9866151).
+
+| Order | Visible screen and synthetic fixture | Suggested alt text |
+| --- | --- | --- |
+| 1 | Home: moon and actual daily shortcuts | Lilyly Home with moon phase and daily shortcuts |
+| 2 | Cycle: calendar and synthetic daily observations | Cycle calendar with sample symptom entries |
+| 3 | One symptom’s history with Export these dates visible; no file destinations | One symptom’s recorded dates and export action |
+| 4 | Scrapbook with an original rights-cleared botanical image, or Reading Nook with an original cover and text | Lilyly scrapbook with a botanical journal page (adjust if showing Reading Nook) |
+
+Keep the original Lilyly motif for the 512 × 512 store icon and 1024 × 500 feature graphic. Verify the actual image dimensions and rights before staging. A listing-only change does not require rebuilding the app.
 
 ## Play Console sequence
 
