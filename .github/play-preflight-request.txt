@@ -1,1 +1,1 @@
-0.81 Android platform coverage: test production package at the minimum API 26 and the target API 36, emulator only.
+2026-12-17: Rebuild and verify the Lilyly Google Play candidate with the revised Settings privacy notice. Run package checks and emulator installs on API 26 and 36. No store upload or real-device verification.
