@@ -3,9 +3,9 @@
 ## Build to stage
 
 - Production package: `com.lilyly.app`, version name `0.81.0`, version code `81`, min SDK 26, target SDK 36.
-- [Validated candidate and manifest artifacts](https://github.com/CCASSA/Lilyly/actions/runs/48808932043). Download one of the two production preflight artifacts and use its `verified-bundle.sha256` to check the extracted unsigned `app-release.aab`. This artifact is the verified 0.81 baseline, not the updated release-branch bundle: the release branch now expands the in-app Settings privacy notice. Build and rerun the production preflight on the exact release candidate before upload. Do not upload the baseline as though it contains the amendment. Preview packages use separate application IDs; Play cannot update the preview in place.
+- **Unsigned candidate with the updated Settings privacy notice:** [production preflight](https://github.com/CCASSA/Lilyly/actions/runs/50062075576) at source `a2804fd9cc0200cfd885bd52afe5c91558f970d0`. Download the [API 36 artifact](https://github.com/CCASSA/Lilyly/actions/runs/50062075576/artifacts/17121985171), extract it, and compare `app-release.aab` with that artifact’s `verified-bundle.sha256` (run `sha256sum -c verified-bundle.sha256` from the extracted directory, keeping the ZIP’s original folder structure). Verified API 36 SHA-256: `65d9f1dff01c99f851849c795db45e477f2f806c5957ccffdec3e98be336a5c5`. The older run 48808932043 is a baseline only; its 0.81 label does not mean it includes the amendment. Preview packages use separate application IDs; Play cannot update the preview in place.
 - No signing keys in the repository. Owner-controlled upload signing only; verify against the upload certificate registered in Play Console. If version code 81 is already used in Play Console, take the next free code and rebuild/verify rather than editing the bundle. The emulator test keys are not upload keys.
-- Evidence: 76 preview emulator journeys passed; app bundle delivery and backup exclusions passed minimum and target SDK emulator checks. No result for an ARM phone, physical upgrade or Play delivery yet.
+- Evidence: both candidate jobs (API 26 and API 36) passed. The 76 emulator journeys are from the separate 0.81 preview. No ARM phone, physical upgrade or Play delivery is verified. Documentation-only edits do not require a rebuild. If the final in-app policy or other packaged content changes, rebuild and reverify before signing.
 
 ## Copy to stage for review
 
@@ -25,16 +25,9 @@ Lilyly is not a medical device and does not diagnose, treat, cure or prevent any
 
 **Testing release notes**: This test build includes the expanded Cycle symptom library and lets you save a text copy of one symptom’s dates and optional intensity without including other entries. Test with made-up data and keep your existing preview installed.
 
-## Phone screenshots to capture
+## Phone screenshots prepared
 
-These are a shot list, not finished graphics. Capture the actual 0.81 phone UI on a clean emulator or test phone, using invented records only. Use portrait 1080 × 1920, no personal content, and verify rights for all visible assets. Do not imitate another app’s visuals or imply clinical approval. See [Google Play preview asset specs](https://support.google.com/googleplay/android-developer/answer/9866151).
-
-| Order | Visible screen and synthetic fixture | Suggested alt text |
-| --- | --- | --- |
-| 1 | Home: moon and actual daily shortcuts | Lilyly Home with moon phase and daily shortcuts |
-| 2 | Cycle: calendar and synthetic daily observations | Cycle calendar with sample symptom entries |
-| 3 | One symptom’s history with Export these dates visible; no file destinations | One symptom’s recorded dates and export action |
-| 4 | Scrapbook with an original rights-cleared botanical image, or Reading Nook with an original cover and text | Lilyly scrapbook with a botanical journal page (adjust if showing Reading Nook) |
+Four actual 0.81 screens were captured with synthetic data, checked at 1080 × 1920 portrait, and packaged for review: Home, Cycle calendar, Journal and Reading Nook. The current set does not show the symptom export action. Capture that separately if adding it to the listing; use synthetic data and keep file destinations out of frame. Verify distribution rights and [Google Play preview asset specs](https://support.google.com/googleplay/android-developer/answer/9866151) before staging.
 
 Keep the original Lilyly motif for the 512 × 512 store icon and 1024 × 500 feature graphic. Verify the actual image dimensions and rights before staging. A listing-only change does not require rebuilding the app.
 
@@ -42,9 +35,13 @@ Keep the original Lilyly motif for the 512 × 512 store icon and 1024 × 500 fea
 
 1. Confirm account owner access, whether the account can create a closed test, any owner identity/device verification, the app package, and the registered upload certificate. Use the owner's verified publisher identity and approved public support contact. Do not use a private address as an unapproved public contact.
 2. Stage screenshots with synthetic data, approved icon/feature art, and a public privacy-policy URL matching the in-app policy and publisher. Confirm asset distribution rights. Complete the [health declaration](https://support.google.com/googleplay/android-developer/answer/14738291) for actual reproductive health, mental health, sleep and medication features. Review Data safety, content rating, audience, ads and app access against the signed build. Use [PUBLISH.md](PUBLISH.md) for the disclosure worksheet; test that the privacy policy loads without authentication. The [hostable privacy draft](privacy-draft.html) now documents the 0.81 symptom export; its disclosure matches the warning in the export dialog and the amended Settings notice on this branch. Before uploading, replace the public contact placeholders and confirm the final policy text or link is available from Settings, not just in a feature dialog. Verify permissions and declarations on the exact staged bundle.
-3. Stage the signed AAB for internal or closed testing. Internal testing is optional; it does not start the mandatory closed-test clock. If the [new personal account rule](https://support.google.com/googleplay/android-developer/answer/14151465) applies, run a closed test with at least 12 continuously opted-in testers for 14 days and collect genuine feedback before applying for production. No test accounts or results should be invented.
+3. Stage the signed AAB for internal or closed testing. Internal testing is optional; it does not start the mandatory closed-test clock. If the [new personal account rule](https://support.google.com/googleplay/android-developer/answer/14151465) applies, run a closed test with at least 12 continuously opted-in testers for 14 days and collect genuine feedback before applying for production. Anyone moving from internal to closed testing must [leave the internal test first](https://support.google.com/googleplay/android-developer/answer/9845334). No test accounts or results should be invented.
 4. Keep the existing preview and private records intact. On one ARM phone, install a Play test build, make synthetic entries, then verify the next Play build upgrades them without data loss. Run the [device protocol](DEVICE-TEST-PROTOCOL.md) and check the Play pre-launch report. Compare any preview migration only via encrypted backup/restore; never uninstall the preview before checking the transfer.
 5. Fix any blockers, then apply for production. Record actual evidence from Play Console, not estimates or a promised review date.
+
+## Pricing decision before distribution
+
+Confirm the owner’s choice before offering the app for free or charging for download. [Google Play does not let a package already offered free switch to a paid download](https://support.google.com/googleplay/android-developer/answer/6334373); optional future in-app purchases are a separate choice. [Paid downloads require purchase by closed testers, unlike internal testers](https://support.google.com/googleplay/android-developer/answer/9845334). No pricing decision is recorded.
 
 ## Tester handoff checklist
 
