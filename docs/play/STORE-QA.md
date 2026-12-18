@@ -20,7 +20,11 @@ The build checks are technical evidence only. Review the final bundle on a Play 
 
 ## Android version coverage
 
-The [0.81 production emulator matrix](https://github.com/CCASSA/Lilyly/actions/runs/48808932043) passed at API 26 (minimum supported) and API 36 (target), at source `224cfdd6a6a390637b623102b7e00c88b61703b0`. Both x86_64 jobs confirmed the actual emulator API, installed the test-key production splits, launched the app, and verified the offline manifest and compiled backup exclusions. The regular [0.81 preview milestone](https://github.com/CCASSA/Lilyly/actions/runs/48806025341) separately passed 76 Android journeys on API 35. This matrix does not replace full journeys on both platform versions, an ARM device test, Android transfer between real phones, or a Play-delivered install. Follow the [Android SDK compatibility guidance](https://developer.android.com/guide/topics/manifest/uses-sdk-element) if the platform bounds change.
+The older [0.81 production emulator matrix](https://github.com/CCASSA/Lilyly/actions/runs/48808932043) passed at API 26 (minimum supported) and API 36 (target), at source `224cfdd6a6a390637b623102b7e00c88b61703b0`. Both x86_64 jobs confirmed the actual emulator API, installed the test-key production splits, launched the app, and verified the offline manifest and compiled backup exclusions. The regular [0.81 preview milestone](https://github.com/CCASSA/Lilyly/actions/runs/48806025341) separately passed 76 Android journeys on API 35. This matrix does not replace full journeys on both platform versions, an ARM device test, Android transfer between real phones, or a Play-delivered install. Follow the [Android SDK compatibility guidance](https://developer.android.com/guide/topics/manifest/uses-sdk-element) if the platform bounds change.
+
+## Current Google Play release candidate
+
+The [production preflight](https://github.com/CCASSA/Lilyly/actions/runs/50062075576) passed both API 26 and API 36 at source `a2804fd9cc0200cfd885bd52afe5c91558f970d0`, which includes the revised Settings privacy notice. Use the unsigned `app-release.aab` and its own `verified-bundle.sha256` from the [API 36 artifact](https://github.com/CCASSA/Lilyly/actions/runs/50062075576/artifacts/17121985171); do not substitute the older bundle with the same 0.81 label. Test keys are not upload keys. The separate 76-test preview is not this release bundle. Final policy, signing and Play-delivered testing remain open; see the [closed-test packet](CLOSED-TEST-PACKET.md).
 
 ## Samsung check with synthetic data
 
